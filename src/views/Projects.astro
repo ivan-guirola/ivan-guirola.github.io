@@ -10,7 +10,6 @@ import { projectHref } from '../data/projects';
 const t = {
   title: 'Projects',
   description: 'Projects and builds by Iván Guirola, sorted by category.',
-  lead: 'My own builds, sorted by category.',
   all: 'All',
   filter: 'Filter by category',
   empty: 'No projects published yet.',
@@ -26,7 +25,6 @@ const used = categoryIds.filter((id) => projects.some((p) => p.data.category ===
 <Base page="projects" title={t.title} description={t.description}>
   <header class="page-head">
     <h1>{t.title}</h1>
-    <p>{t.lead}</p>
     <p class="fine">{ui.disclaimer}</p>
   </header>
 
@@ -58,9 +56,8 @@ const used = categoryIds.filter((id) => projects.some((p) => p.data.category ===
           {projects.map((p) => (
             <li data-category={p.data.category}>
               <a class="row" href={projectHref(p.data)}>
-                <span class="cat">{categoryLabels[p.data.category]}</span>
                 <h2>{p.data.title}</h2>
-                <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
+                {!p.data.demo && <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>}
                 <p>{p.data.summary}</p>
                 <ul class="tags">
                   {p.data.inDevelopment && <li class="tag-dev">In development</li>}

@@ -6,7 +6,6 @@ import Token from '../components/Token.astro';
 import Preview from '../components/Preview.astro';
 import { routes } from '../data/nav';
 import { certifications } from '../data/cv';
-import { categoryLabels } from '../data/categories';
 import { site } from '../data/site';
 
 const photo = Object.values(
@@ -25,7 +24,6 @@ const t = {
   cv: 'See my CV',
   contact: 'Get in touch',
   mapTitle: 'What I design',
-  mapLead: 'An identity architecture has a few moving parts. Pick one to see my work on it.',
   areasTitle: 'And around it',
   toolsTitle: 'Try it yourself',
   toolsLead: 'Demos and tools that run in your browser.',
@@ -131,10 +129,7 @@ const tools = (await getCollection('projects', (e) => e.data.featured && !e.data
   </section>
 
   <section class="section">
-    <header class="section-head">
-      <h2>{t.mapTitle}</h2>
-      <p>{t.mapLead}</p>
-    </header>
+    <h2>{t.mapTitle}</h2>
     <div class="map">
       <div class="map-grid">
         {
@@ -201,10 +196,13 @@ const tools = (await getCollection('projects', (e) => e.data.featured && !e.data
           {tools.map((tool) => (
             <li>
               <a class="row" href={new URL(tool.data.demo!).pathname}>
-                <span class="cat">{categoryLabels[tool.data.category]}{tool.data.inDevelopment && <span class="badge-dev">In development</span>}</span>
                 <h3>{tool.data.title}</h3>
-                <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
                 <p>{tool.data.summary}</p>
+                {tool.data.inDevelopment && (
+                  <ul class="tags">
+                    <li class="tag-dev">In development</li>
+                  </ul>
+                )}
               </a>
               <Preview id={tool.id} />
             </li>

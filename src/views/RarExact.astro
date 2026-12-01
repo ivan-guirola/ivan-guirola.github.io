@@ -8,7 +8,7 @@ const t = {
   title: 'RAR demo',
   description:
     'Rich authorization requests (RFC 9396) next to a plain OAuth scope, for a payment and for an AI agent booking a flight. The API checks every field of the call against authorization_details.',
-  lead: 'An app asks your bank for permission. With a scope, all it can say is “payments”. With a rich authorization request it says exactly what it wants: this amount, to this payee, once. Try both and then try to use the permission for something else.',
+  lead: 'An app asks your bank for permission. With a scope, all it can say is “payments”. With a rich authorization request it says exactly what it wants: this amount, to this payee, once.',
   back: 'All projects',
   caseLabel: 'What happens',
   cases: { payment: 'A shop asks to be paid', agent: 'An AI agent books a flight' },
@@ -47,7 +47,7 @@ const t = {
     ],
   },
   notes: [
-    'The flow is the one FAPI 2.0 asks for: the request is pushed straight to the server (PAR) so it never travels in the browser address, the code is protected with PKCE and the app signs in with its own key (private_key_jwt). FAPI 2.0 also ties the token to the app’s key with DPoP or mutual TLS; it is left out here to keep the focus on what the token allows.',
+    'The flow follows FAPI 2.0. The request is pushed straight to the server (PAR) so it never travels in the browser address, the code is protected with PKCE and the app signs in with its own key (private_key_jwt). FAPI 2.0 also ties the token to the app’s key with DPoP or mutual TLS; it is left out here to keep the focus on what the token allows.',
     'RFC 9396 defines how to carry authorization_details, not what goes inside. payment_initiation is the example in the RFC; flight_booking is made up for this page. Each server publishes the types it accepts.',
     'Using a permission only once is a rule of the API, not of the RFC. It is how payment consents work in open banking.',
   ],
