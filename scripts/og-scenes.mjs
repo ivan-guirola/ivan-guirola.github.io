@@ -25,6 +25,12 @@ const text = (x, y, size, c, value, extra = '') => `<text x="${x}" y="${y}" font
 const code = (x, y, size, c, value, extra = '') => `<text x="${x}" y="${y}" font-family="Mono" font-weight="650" font-size="${size}" fill="${c}" ${extra}>${value}</text>`;
 
 export const scenes = {
+  'tools-mfa-attacks': ['#ff4f5e', () => { const k = '#2a0408'; return `
+    <g transform="translate(330 318) rotate(-6)"><rect x="-150" y="-230" width="300" height="460" rx="44" fill="${k}"/><rect x="-124" y="-190" width="248" height="350" rx="16" fill="#fff"/>
+      ${text(0, -110, 40, k, 'Approve', 'text-anchor="middle"')}${text(0, -64, 40, k, 'sign-in?', 'text-anchor="middle"')}
+      <rect x="-96" y="0" width="192" height="58" rx="29" fill="#ff4f5e"/><rect x="-96" y="76" width="192" height="58" rx="29" fill="#ffd0d4"/></g>
+    ${[0, 1, 2].map((i) => `<g transform="translate(${560 + i * 26} ${120 + i * 60}) rotate(${8 - i * 4})"><rect width="200" height="64" rx="18" fill="#fff" opacity="${1 - i * 0.25}"/>${bars([[24, 24, 150]], k, 16)}</g>`).join('')}
+    <g transform="translate(900 360)"><path d="M0-170c70 40 130 50 170 50v120c0 100-80 160-170 200c-90-40-170-100-170-200v-120c40 0 100-10 170-50z" fill="${k}"/><circle cx="0" cy="40" r="74" fill="#fff"/><g fill="none" stroke="#ff4f5e" stroke-width="10" stroke-linecap="round"><path d="M-40 40a40 40 0 0 1 80 0v24"/><path d="M-18 44a18 18 0 0 1 36 0v34"/></g></g>`; }],
   'tools-b2c-policy': ['#6c4cff', () => { const k = '#160b4a'; const sheet = (x, y, r, fill, ink, tag) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-150" y="-190" width="300" height="380" rx="22" fill="${fill}"/>${code(-112, -122, 38, ink, tag)}${bars([[-112, -80, 200], [-84, -44, 170], [-84, -8, 120], [-112, 28, 150], [-84, 64, 190], [-112, 100, 90]], ink, 16)}</g>`; const steps = [140, 250, 360, 470]; return `
     ${sheet(250, 330, -12, '#a996ff', k, '&lt;Base&gt;')}${sheet(330, 316, -3, '#d6ccff', k, '&lt;Ext&gt;')}${sheet(410, 304, 7, '#fff', k, '&lt;RP&gt;')}
     <path d="M590 310h120" stroke="#fff" stroke-width="16" stroke-linecap="round"/><path d="M690 282l30 28-30 28" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>

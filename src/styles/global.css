@@ -3675,3 +3675,255 @@ h3.rx-payload {
 .bc-profile .tech .bc-facts {
   margin-top: 0.6rem;
 }
+
+/* MFA attacks */
+.ma {
+  display: grid;
+  gap: 1.5rem;
+}
+.ma-controls {
+  display: grid;
+  gap: 1.25rem;
+}
+.ma-controls .filter {
+  margin: 0;
+}
+.ma-summary {
+  max-width: 62ch;
+  margin: 0;
+  font-size: 1.1rem;
+}
+.ma-sequence {
+  padding: 1.25rem 1rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow-x: auto;
+}
+.ma-lanes,
+.ma-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(9rem, 1fr));
+  min-width: 34rem;
+}
+.ma-lanes span {
+  text-align: center;
+  font-weight: 650;
+  font-family: var(--display);
+}
+.ma-steps {
+  gap: 0.35rem 0;
+  margin: 0.8rem 0 0;
+  padding: 0.4rem 0 0;
+  list-style: none;
+  background:
+    linear-gradient(var(--line-strong), var(--line-strong)) 16.66% 0 / 1px 100% no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) 50% 0 / 1px 100% no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) 83.33% 0 / 1px 100% no-repeat;
+}
+.ma-step {
+  position: relative;
+  grid-column: var(--start) / var(--end);
+  padding: 0.35rem 0.5rem 0.7rem;
+  text-align: center;
+  animation: appear 0.25s ease-out both;
+}
+.ma-label {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 0.88rem;
+}
+.ma-step[data-kind='right'],
+.ma-step[data-kind='left'] {
+  margin-inline: calc(100% / (var(--end) - var(--start)) / 2 - 0.25rem);
+}
+.ma-step[data-kind='right']::after,
+.ma-step[data-kind='left']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.3rem;
+  height: 2px;
+  background: var(--muted);
+}
+.ma-step[data-kind='right']::before,
+.ma-step[data-kind='left']::before {
+  content: '';
+  position: absolute;
+  bottom: calc(0.3rem - 4px);
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid var(--muted);
+  border-right: 2px solid var(--muted);
+}
+.ma-step[data-kind='right']::before {
+  right: 0;
+  transform: rotate(45deg);
+}
+.ma-step[data-kind='left']::before {
+  left: 0;
+  transform: rotate(-135deg);
+}
+.ma-step[data-kind='note'] .ma-label {
+  border: 1px dashed var(--line-strong);
+  color: var(--muted);
+}
+.ma-step[data-from='attacker'] .ma-label {
+  color: var(--danger);
+}
+.ma-step[data-state='bad'] .ma-label {
+  background: color-mix(in srgb, var(--danger) 18%, var(--surface));
+  color: var(--ink);
+  font-weight: 600;
+}
+.ma-step[data-state='bad']::after,
+.ma-step[data-state='bad']::before {
+  border-color: var(--danger);
+  background-color: transparent;
+}
+.ma-step[data-state='bad'][data-kind='right']::after,
+.ma-step[data-state='bad'][data-kind='left']::after {
+  background: var(--danger);
+}
+.ma-step[data-state='stop'] .ma-label {
+  border: 1px solid var(--ok);
+  background: color-mix(in srgb, var(--ok) 16%, var(--surface));
+  color: var(--ink);
+  font-weight: 600;
+}
+.ma-outcome {
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.ma-outcome p {
+  margin: 0.3rem 0 0;
+  max-width: 68ch;
+}
+.ma-verdict {
+  font: 650 1.3rem var(--display);
+}
+.ma-outcome[data-outcome='compromised'] .ma-verdict {
+  color: var(--danger);
+}
+.ma-outcome[data-outcome='blocked'] .ma-verdict {
+  color: var(--ok);
+}
+.ma-defence {
+  color: var(--muted);
+}
+.ma > h2 {
+  margin: 1rem 0 0;
+  font-size: 1.25rem;
+}
+.ma > h2 + .fine {
+  margin-top: -1rem;
+}
+.ma-table {
+  overflow-x: auto;
+}
+.ma-table table {
+  min-width: 44rem;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.ma-table th,
+.ma-table td {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+.ma-table th[scope='row'] {
+  text-align: left;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ma-table thead th {
+  color: var(--muted);
+  font-weight: 500;
+  vertical-align: bottom;
+}
+.ma-cell {
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  font: 700 1rem var(--sans);
+  cursor: pointer;
+}
+.ma-cell[data-outcome='blocked'] {
+  color: var(--ok);
+}
+.ma-cell[data-outcome='compromised'] {
+  color: var(--danger);
+}
+.ma-cell:hover {
+  border-color: var(--line-strong);
+}
+.ma-cell[aria-current='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.ma-who {
+  display: none;
+}
+@media (max-width: 40rem) {
+  .ma-lanes {
+    display: none;
+  }
+  .ma-steps {
+    display: grid;
+    grid-template-columns: 1fr;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    background: none;
+    counter-reset: ma;
+  }
+  .ma-step {
+    grid-column: 1;
+    margin: 0 !important;
+    padding: 0.55rem 0 0.55rem 2rem;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    counter-increment: ma;
+  }
+  .ma-step::before {
+    content: counter(ma) !important;
+    position: absolute;
+    left: 0 !important;
+    top: 0.6rem;
+    bottom: auto !important;
+    width: auto !important;
+    height: auto !important;
+    border: 0 !important;
+    transform: none !important;
+    color: var(--muted);
+    font: 0.8rem var(--mono);
+  }
+  .ma-step::after {
+    display: none;
+  }
+  .ma-who {
+    display: block;
+    color: var(--muted);
+    font: 0.75rem var(--mono);
+  }
+  .ma-label {
+    padding: 0;
+    background: none;
+  }
+  .ma-step[data-kind='note'] .ma-label {
+    border: 0;
+  }
+  .ma-step[data-state] .ma-label {
+    padding: 0.1rem 0.4rem;
+  }
+}

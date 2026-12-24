@@ -1,0 +1,171 @@
+---
+import Base from '../layouts/Base.astro';
+import ProjectNav from '../components/ProjectNav.astro';
+import { routes } from '../data/nav';
+import { ATTACKS, METHODS, matrix } from '../lib/attacks/attacks';
+import { ATTACK_LABELS, LANES, METHOD_LABELS } from '../lib/attacks/text';
+
+const t = {
+  title: 'MFA attacks',
+  description:
+    'Eight ways accounts are taken over, step by step: reused passwords, phishing with a proxy, MFA fatigue, SIM swapping, device code phishing, illicit consent, cookie theft and QR phishing, against six sign-in methods.',
+  lead: 'Eight ways accounts are taken over today, step by step. Pick an attack and how Laura signs in, and see where the attack gets through and where it stops.',
+  back: 'All projects',
+  attack: 'Attack',
+  method: 'How Laura signs in',
+  table: 'Every attack against every method',
+  tableNote: 'Pick a cell to see that case.',
+  taken: 'Account taken over',
+  stopped: 'Attack stopped',
+  defence: 'What stops it',
+  note: 'Contoso and Laura are made up. Real attacks combine these steps, and real products add their own protections.',
+};
+const table = matrix();
+---
+
+<Base page="projects" title={t.title} description={t.description}>
+  <header class="page-head">
+    <p><a href={routes.projects}>{t.back}</a></p>
+    <h1>{t.title}</h1>
+    <p>{t.lead}</p>
+  </header>
+
+  <div class="ma">
+    <div class="ma-controls">
+      <div>
+        <p class="sc-label" id="ma-attack">{t.attack}</p>
+        <div class="filter" role="group" aria-labelledby="ma-attack">
+          {ATTACKS.map((attack, i) => <button type="button" data-attack={attack} aria-pressed={String(i === 1)}>{ATTACK_LABELS[attack]}</button>)}
+        </div>
+      </div>
+      <div>
+        <p class="sc-label" id="ma-method">{t.method}</p>
+        <div class="filter" role="group" aria-labelledby="ma-method">
+          {METHODS.map((method, i) => <button type="button" data-method={method} aria-pressed={String(i === 1)}>{METHOD_LABELS[method]}</button>)}
+        </div>
+      </div>
+    </div>
+
+    <p class="ma-summary" data-ma="summary"></p>
+
+    <div class="ma-sequence" aria-live="polite">
+      <div class="ma-lanes" aria-hidden="true">
+        <span>{LANES.victim}</span><span>{LANES.attacker}</span><span>{LANES.service}</span>
+      </div>
+      <ol class="ma-steps" data-ma="steps"></ol>
+    </div>
+
+    <div class="ma-outcome" data-ma="outcome">
+      <p class="ma-verdict" data-ma="verdict"></p>
+      <p data-ma="because"></p>
+      <p class="ma-defence"><strong>{t.defence}:</strong> <span data-ma="defence"></span></p>
+    </div>
+
+    <h2>{t.table}</h2>
+    <p class="fine">{t.tableNote}</p>
+    <div class="ma-table">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col"></th>
+            {METHODS.map((method) => <th scope="col">{METHOD_LABELS[method]}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {
+            ATTACKS.map((attack) => (
+              <tr>
+                <th scope="row">{ATTACK_LABELS[attack]}</th>
+                {METHODS.map((method) => (
+                  <td>
+                    <button
+                      type="button"
+                      class="ma-cell"
+                      data-cell={`${attack}:${method}`}
+                      data-outcome={table[attack][method]}
+                      aria-label={`${ATTACK_LABELS[attack]}, ${METHOD_LABELS[method]}: ${table[attack][method] === 'blocked' ? t.stopped : t.taken}`}
+                    >
+                      {table[attack][method] === 'blocked' ? '✓' : '✗'}
+                    </button>
+                  </td>
+                ))}
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="fine ma-note">{t.note}</p>
+  </div>
+
+  <script type="application/json" id="ma-text" set:html={JSON.stringify({ taken: t.taken, stopped: t.stopped })} />
+  <ProjectNav current="mfa-attacks" />
+</Base>
+
+<script>
+  import { scenario, type Attack, type Lane, type Method } from '../lib/attacks/attacks';
+  import { ATTACK_SUMMARIES, BECAUSE, DEFENCES, LANES, STEPS } from '../lib/attacks/text';
+
+  const text = JSON.parse(document.getElementById('ma-text')!.textContent!);
+  const el = (name: string) => document.querySelector<HTMLElement>(`[data-ma="${name}"]`)!;
+  const attackButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-attack]')];
+  const methodButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-method]')];
+  const cells = [...document.querySelectorAll<HTMLButtonElement>('[data-cell]')];
+  const column: Record<Lane, number> = { victim: 1, attacker: 2, service: 3 };
+  let attack: Attack = 'aitm';
+  let method: Method = 'sms';
+
+  function render() {
+    const story = scenario(attack, method);
+    el('summary').textContent = ATTACK_SUMMARIES[attack];
+    el('steps').replaceChildren(
+      ...story.steps.map((step) => {
+        const item = document.createElement('li');
+        item.className = 'ma-step';
+        const from = column[step.from];
+        const to = column[step.to];
+        const label = document.createElement('span');
+        label.className = 'ma-label';
+        label.textContent = STEPS[step.says];
+        item.dataset.kind = from === to ? 'note' : from < to ? 'right' : 'left';
+        item.style.setProperty('--start', String(Math.min(from, to)));
+        item.style.setProperty('--end', String(Math.max(from, to) + 1));
+        if (step.state) item.dataset.state = step.state;
+        item.dataset.from = step.from;
+        const who = document.createElement('span');
+        who.className = 'ma-who';
+        who.textContent = from === to ? LANES[step.from] : `${LANES[step.from]} → ${LANES[step.to]}`;
+        item.append(who, label);
+        return item;
+      }),
+    );
+    el('outcome').dataset.outcome = story.outcome;
+    el('verdict').textContent = story.outcome === 'blocked' ? text.stopped : text.taken;
+    el('because').textContent = BECAUSE[story.because];
+    el('defence').textContent = DEFENCES[attack];
+    for (const button of attackButtons) button.setAttribute('aria-pressed', String(button.dataset.attack === attack));
+    for (const button of methodButtons) button.setAttribute('aria-pressed', String(button.dataset.method === method));
+    for (const cell of cells) cell.setAttribute('aria-current', String(cell.dataset.cell === `${attack}:${method}`));
+  }
+
+  for (const button of attackButtons) {
+    button.addEventListener('click', () => {
+      attack = button.dataset.attack as Attack;
+      render();
+    });
+  }
+  for (const button of methodButtons) {
+    button.addEventListener('click', () => {
+      method = button.dataset.method as Method;
+      render();
+    });
+  }
+  for (const cell of cells) {
+    cell.addEventListener('click', () => {
+      [attack, method] = cell.dataset.cell!.split(':') as [Attack, Method];
+      render();
+      document.querySelector('.ma-controls')!.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+  render();
+</script>
