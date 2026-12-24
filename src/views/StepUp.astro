@@ -1,0 +1,336 @@
+---
+import Base from '../layouts/Base.astro';
+import ProjectNav from '../components/ProjectNav.astro';
+import { routes } from '../data/nav';
+import { ACRS, ACTIONS, AGES, POLICY } from '../lib/stepup/stepup';
+
+const t = {
+  title: 'Step-up authentication',
+  description:
+    'A bank API asks for a stronger or more recent sign-in before risky actions, with the OAuth 2.0 Step Up Authentication Challenge (RFC 9470): acr_values, max_age and a retry with a new token.',
+  lead: 'Laura signed in to her bank app earlier. Any sign-in is enough to see her balance, but sending money and adding a payee need more. When her token falls short, the bank API answers with what it needs (RFC 9470), and the app sends her back to sign in that way before trying again.',
+  back: 'All projects',
+  signedIn: 'How Laura signed in',
+  when: 'When',
+  action: 'What she does',
+  acrs: { basic: 'Password', mfa: 'Password and a code', phr: 'Passkey' },
+  ages: { 120: '2 minutes ago', 10800: '3 hours ago' },
+  actions: { balance: 'See her balance', transfer: 'Send €50 to a saved payee', payee: 'Add a new payee' },
+  tokens: 'Her token',
+  policy: 'What the bank API asks for',
+  policyHead: ['', 'Accepted sign-in (acr)', 'Signed in within (max_age)'],
+  needs: { balance: 'Any', transfer: 'Password and a code, or a passkey', payee: 'Passkey' },
+  noLimit: 'No limit',
+  travelled: 'Every request and response',
+  notes: [
+    'RFC 9470 only defines the challenge: the insufficient_user_authentication error and the acr_values and max_age parameters of WWW-Authenticate. Which action needs what is up to the API.',
+    'The API names the level even when only the age fails. Without acr_values, the server could sign Laura in again with just her password, and the new token still wouldn’t be enough.',
+    'basic and mfa are names this server picked. phr comes from the OpenID EAP ACR Values spec, for phishing-resistant sign-in. The token is a JWT access token (RFC 9068) that carries acr and auth_time; with opaque tokens the API gets them from introspection.',
+    'max_age also limits what a stolen token can do. An old token can’t add a payee, because that takes a passkey sign-in in the last 5 minutes, which the thief can’t do.',
+  ],
+  client: {
+    lanes: { user: 'Laura', app: 'Bank app', api: 'Bank API', server: 'Authorization server' },
+    steps: {
+      'taps.balance': 'Opens her balance',
+      'taps.transfer': 'Sends €50 to Marta, a saved payee',
+      'taps.payee': 'Adds a new payee',
+      calls: '{method} {path} with her token',
+      'reason.enough': 'Checks acr and auth_time: enough',
+      'reason.weak': 'acr is {acr}: not enough',
+      'reason.old': 'auth_time is too old',
+      'reason.weakOld': 'acr is {acr} and auth_time too old',
+      challenge: '401, acr_values="{acrValues}"{maxAge}',
+      redirect: 'Sends Laura to sign in with those acr_values{maxAgeShort}',
+      'ask.mfa': 'Asks for a code from her authenticator app',
+      'ask.phr': 'Asks for her passkey',
+      'prove.mfa': 'Types the code',
+      'prove.phr': 'Confirms with her fingerprint',
+      newToken: 'New token: acr={asked}, auth_time=now',
+      retry: 'Same request, new token',
+      'done.balance': '200: her balance',
+      'done.transfer': '201: transfer accepted',
+      'done.payee': '201: payee added',
+    },
+    verdicts: { allowed: 'Done, no extra sign-in', steppedUp: 'One extra sign-in, then done' },
+    because: {
+      enough: 'Her token already shows the sign-in this action needs, so the API answers straight away.',
+      weak: 'Her token shows {signedIn}. This action needs {needs}, and the API tells the app so.',
+      old: 'She did use a passkey, but {ago}. Adding a payee needs one used in the last 5 minutes, so she confirms again.',
+      weakOld: 'Her token shows {signedIn}, {ago}. Adding a payee needs a passkey used in the last 5 minutes.',
+    },
+    plain: { basic: 'a password', mfa: 'a password and a code', phr: 'a passkey' },
+    needs: { balance: 'any sign-in', transfer: 'a code or a passkey', payee: 'a passkey used in the last 5 minutes' },
+    ages: { 120: '2 minutes ago', 10800: '3 hours ago' },
+    justNow: 'just now',
+    before: 'Before',
+    after: 'After the step-up',
+    unchanged: 'The app keeps this token: it was enough.',
+    rows: { sub: 'For', aud: 'Works at', acr: 'Signed in with', auth_time: 'Signed in at', iat: 'Token issued at' },
+    names: { 'laura.martin': 'Laura', 'https://api.bank.example': 'Bank API' },
+    fullToken: 'Full token',
+    checked: 'What the API checked',
+    fields: { signature: 'Signed by the server', expiry: 'Not expired', audience: 'Audience', acr: 'Sign-in level (acr)', authTime: 'Sign-in time (auth_time)' },
+    head: ['', 'Expected', 'In the token'],
+    labels: { api: 'The app calls the API', authorize: 'The app sends Laura to sign in', token: 'The app swaps the code for a token', retry: 'The app tries again' },
+    request: 'Request',
+    response: 'Response',
+    statuses: { 200: 'OK', 201: 'Created', 302: 'Found', 401: 'Unauthorized' },
+  },
+};
+---
+
+<Base page="projects" title={t.title} description={t.description}>
+  <header class="page-head">
+    <p><a href={routes.projects}>{t.back}</a></p>
+    <h1>{t.title}</h1>
+    <p>{t.lead}</p>
+  </header>
+
+  <div class="ma su">
+    <div class="ma-controls">
+      <div>
+        <p class="sc-label" id="su-acr">{t.signedIn}</p>
+        <div class="filter" role="group" aria-labelledby="su-acr">
+          {ACRS.map((acr, i) => <button type="button" data-acr={acr} aria-pressed={String(i === 0)}>{t.acrs[acr]}</button>)}
+        </div>
+      </div>
+      <div>
+        <p class="sc-label" id="su-age">{t.when}</p>
+        <div class="filter" role="group" aria-labelledby="su-age">
+          {AGES.map((age, i) => <button type="button" data-age={age} aria-pressed={String(i === 0)}>{t.ages[age as 120 | 10800]}</button>)}
+        </div>
+      </div>
+      <div>
+        <p class="sc-label" id="su-action">{t.action}</p>
+        <div class="filter" role="group" aria-labelledby="su-action">
+          {ACTIONS.map((action, i) => <button type="button" data-action={action} aria-pressed={String(i === 2)}>{t.actions[action]}</button>)}
+        </div>
+      </div>
+    </div>
+
+    <div class="ma-outcome" data-su="outcome">
+      <p class="ma-verdict" data-su="verdict"></p>
+      <p data-su="because"></p>
+    </div>
+
+    <div class="ma-sequence su-sequence" aria-live="polite">
+      <div class="ma-lanes" aria-hidden="true">
+        {Object.values(t.client.lanes).map((lane) => <span>{lane}</span>)}
+      </div>
+      <ol class="ma-steps" data-su="steps"></ol>
+    </div>
+    <details class="tech su-checked">
+      <summary>{t.client.checked}</summary>
+      <div class="rx-table" data-su="checks"></div>
+    </details>
+
+    <h2>{t.tokens}</h2>
+    <div class="su-tokens">
+      <div>
+        <p class="sc-label">{t.client.before}</p>
+        <div data-su="before"></div>
+      </div>
+      <div>
+        <p class="sc-label">{t.client.after}</p>
+        <div data-su="after"></div>
+      </div>
+    </div>
+
+    <h2>{t.policy}</h2>
+    <div class="ra-table">
+      <table>
+        <thead>
+          <tr>{t.policyHead.map((cell) => <th scope="col">{cell}</th>)}</tr>
+        </thead>
+        <tbody>
+          {
+            ACTIONS.map((action) => (
+              <tr data-policy={action}>
+                <th scope="row">{t.actions[action]}</th>
+                <td>
+                  {t.needs[action]} <code>{POLICY[action].acr.join(' ')}</code>
+                </td>
+                <td>
+                  {POLICY[action].maxAge ? (
+                    <Fragment>
+                      5 minutes <code>{POLICY[action].maxAge}</code>
+                    </Fragment>
+                  ) : (
+                    t.noLimit
+                  )}
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <details class="te-wire">
+      <summary>{t.travelled}</summary>
+      <ol class="sc-calls" data-su="calls"></ol>
+    </details>
+
+    <div class="su-notes">{t.notes.map((note) => <p class="fine">{note}</p>)}</div>
+  </div>
+
+  <script type="application/json" id="su-text" set:html={JSON.stringify(t.client)} />
+  <ProjectNav current="step-up" />
+</Base>
+
+<script>
+  import { decodeJwt } from '../lib/jose';
+  import { clock, runStepUp, type Acr, type Action, type Call, type Check, type Lane, type StepUp } from '../lib/stepup/stepup';
+
+  const text = JSON.parse(document.getElementById('su-text')!.textContent!);
+  const el = (name: string) => document.querySelector<HTMLElement>(`[data-su="${name}"]`)!;
+  const make = <K extends keyof HTMLElementTagNameMap>(tag: K, content?: string, className?: string) => {
+    const node = document.createElement(tag);
+    if (content !== undefined) node.textContent = content;
+    if (className) node.className = className;
+    return node;
+  };
+  const fill = (template: string, vars: Record<string, string>) => template.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? '');
+  const column: Record<Lane, number> = { user: 1, app: 2, api: 3, server: 4 };
+  const acrButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-acr]')];
+  const ageButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-age]')];
+  const actionButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-action]')];
+  let acr: Acr = 'basic';
+  let age = 120;
+  let action: Action = 'payee';
+  let run = 0;
+
+  function ticket(token: string) {
+    const payload = decodeJwt(token).payload;
+    const since = payload.iat - payload.auth_time;
+    const rows: [string, string][] = [
+      ['sub', text.names[payload.sub] ?? payload.sub],
+      ['aud', text.names[payload.aud] ?? payload.aud],
+      ['acr', `${text.plain[payload.acr]} (${payload.acr})`],
+      ['auth_time', `${clock(payload.auth_time)}, ${since < 60 ? text.justNow : text.ages[since] ?? ''}`],
+      ['iat', clock(payload.iat)],
+    ];
+    const list = make('dl', undefined, 'te-ticket');
+    for (const [claim, value] of rows) {
+      const row = make('div');
+      row.dataset.claim = claim;
+      const label = make('dt', `${text.rows[claim]} `);
+      label.append(make('code', claim));
+      row.append(label, make('dd', value));
+      list.append(row);
+    }
+    const details = make('details', undefined, 'tech');
+    details.append(make('summary', text.fullToken), make('pre', JSON.stringify(payload, null, 2)));
+    return [list, details];
+  }
+
+  function checksTable(checks: Check[]) {
+    const table = make('table', undefined, 'rx-checks');
+    const head = make('tr');
+    for (const cell of text.head) head.append(make('th', cell));
+    table.append(head);
+    for (const check of checks) {
+      const row = make('tr');
+      row.dataset.ok = String(check.ok);
+      const field = make('th', text.fields[check.field]);
+      field.scope = 'row';
+      const expected = make('td', check.expected.replace(/https:\/\//g, ''));
+      expected.dataset.label = text.head[1];
+      const actual = make('td', check.actual.replace(/https:\/\//g, ''));
+      actual.dataset.label = text.head[2];
+      row.append(field, expected, actual);
+      table.append(row);
+    }
+    return table;
+  }
+
+  function callItem(call: Call) {
+    const item = make('li', undefined, 'sc-call');
+    item.dataset.method = call.method;
+    const url = new URL(call.url);
+    const line = make('p', undefined, 'sc-line');
+    line.append(
+      make('span', call.method, 'sc-method'),
+      make('code', `${url.host}${url.pathname}`, 'sc-path'),
+      make('span', `${call.status} ${text.statuses[call.status] ?? ''}`.trim(), 'sc-status'),
+    );
+    const request = [`${call.method} ${url.pathname}${url.search.replace(/&/g, '\n  &')} HTTP/1.1`, `Host: ${url.host}`];
+    for (const [key, value] of Object.entries(call.headers ?? {})) request.push(`${key}: ${value}`);
+    if (call.form) request.push('', Object.entries(call.form).map(([key, value]) => `${key}=${value}`).join('\n&'));
+    if (call.body) request.push('', JSON.stringify(call.body, null, 2));
+    const response = [`HTTP/1.1 ${call.status} ${text.statuses[call.status] ?? ''}`.trim()];
+    for (const [key, value] of Object.entries(call.responseHeaders ?? {})) response.push(`${key}: ${value}`);
+    if (call.response) response.push('', JSON.stringify(call.response, null, 2));
+    const details = make('details', undefined, 'tech');
+    details.append(make('summary', `${text.request} / ${text.response}`), make('h3', text.request), make('pre', request.join('\n')), make('h3', text.response), make('pre', response.join('\n')));
+    item.append(line, make('p', text.labels[call.label], 'sc-step'), details);
+    return item;
+  }
+
+  function render(result: StepUp) {
+    const vars: Record<string, string> = {
+      method: result.rule.method,
+      path: result.rule.path,
+      acr,
+      acrValues: result.rule.acr.join(' '),
+      maxAge: result.rule.maxAge ? ` max_age="${result.rule.maxAge}"` : '',
+      maxAgeShort: result.rule.maxAge ? ' and max_age' : '',
+      asked: result.asked ?? '',
+      signedIn: text.plain[acr],
+      needs: text.needs[action],
+      ago: text.ages[age],
+    };
+    el('outcome').dataset.outcome = result.outcome;
+    el('verdict').textContent = text.verdicts[result.outcome];
+    el('because').textContent = fill(text.because[result.reason], vars);
+    el('steps').replaceChildren(
+      ...result.steps.map((step) => {
+        const item = make('li', undefined, 'ma-step');
+        const from = column[step.from];
+        const to = column[step.to];
+        item.dataset.kind = from === to ? 'note' : from < to ? 'right' : 'left';
+        item.style.setProperty('--start', String(Math.min(from, to)));
+        item.style.setProperty('--end', String(Math.max(from, to) + 1));
+        if (step.state) item.dataset.state = step.state;
+        item.dataset.says = step.says;
+        const who = make('span', from === to ? text.lanes[step.from] : `${text.lanes[step.from]} → ${text.lanes[step.to]}`, 'ma-who');
+        item.append(who, make('span', fill(text.steps[step.says], vars), 'ma-label'));
+        return item;
+      }),
+    );
+    el('checks').replaceChildren(checksTable(result.checks));
+    el('before').replaceChildren(...ticket(result.before));
+    el('after').replaceChildren(...(result.after ? ticket(result.after) : [make('p', text.unchanged, 'su-unchanged')]));
+    el('calls').replaceChildren(...result.calls.map(callItem));
+    for (const row of document.querySelectorAll<HTMLElement>('[data-policy]')) row.toggleAttribute('data-current', row.dataset.policy === action);
+    for (const button of acrButtons) button.setAttribute('aria-pressed', String(button.dataset.acr === acr));
+    for (const button of ageButtons) button.setAttribute('aria-pressed', String(Number(button.dataset.age) === age));
+    for (const button of actionButtons) button.setAttribute('aria-pressed', String(button.dataset.action === action));
+  }
+
+  async function update() {
+    const mine = ++run;
+    const result = await runStepUp(acr, age, action);
+    if (mine === run) render(result);
+  }
+
+  for (const button of acrButtons) {
+    button.addEventListener('click', () => {
+      acr = button.dataset.acr as Acr;
+      void update();
+    });
+  }
+  for (const button of ageButtons) {
+    button.addEventListener('click', () => {
+      age = Number(button.dataset.age);
+      void update();
+    });
+  }
+  for (const button of actionButtons) {
+    button.addEventListener('click', () => {
+      action = button.dataset.action as Action;
+      void update();
+    });
+  }
+  void update();
+</script>

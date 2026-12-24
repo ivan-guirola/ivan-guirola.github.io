@@ -4182,3 +4182,73 @@ h3.rx-payload {
 .te-wire > .sc-calls {
   margin-top: 1rem;
 }
+
+/* Step-up authentication */
+.su .ma-outcome[data-outcome='allowed'] .ma-verdict {
+  color: var(--ok);
+}
+.su .ma-outcome[data-outcome='steppedUp'] .ma-verdict {
+  color: var(--warn);
+}
+@media (min-width: 40.0625rem) {
+  .su-sequence .ma-lanes,
+  .su-sequence .ma-steps {
+    grid-template-columns: repeat(4, minmax(8rem, 1fr));
+    min-width: 40rem;
+  }
+  .su-sequence .ma-steps {
+    background:
+      linear-gradient(var(--line-strong), var(--line-strong)) 12.5% 0 / 1px 100% no-repeat,
+      linear-gradient(var(--line-strong), var(--line-strong)) 37.5% 0 / 1px 100% no-repeat,
+      linear-gradient(var(--line-strong), var(--line-strong)) 62.5% 0 / 1px 100% no-repeat,
+      linear-gradient(var(--line-strong), var(--line-strong)) 87.5% 0 / 1px 100% no-repeat;
+  }
+}
+.ma-step[data-state='warn'] .ma-label,
+.ma-step[data-state='ok'] .ma-label {
+  border: 1px solid var(--warn);
+  background: color-mix(in srgb, var(--warn) 16%, var(--surface));
+  color: var(--ink);
+  font-weight: 600;
+}
+.ma-step[data-state='ok'] .ma-label {
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 16%, var(--surface));
+}
+.su-checked {
+  margin-top: -0.75rem;
+}
+.su-tokens {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 48rem) {
+  .su-tokens {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.su-tokens .sc-label {
+  margin: 0 0 0.4rem;
+}
+.su-tokens [data-claim='acr'] dd,
+.su-tokens [data-claim='auth_time'] dd {
+  color: var(--accent-2);
+}
+.su-unchanged {
+  margin: 0;
+  color: var(--muted);
+}
+.su [data-current] > * {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.su .te-wire {
+  margin-top: 0;
+}
+.su-notes {
+  display: grid;
+  gap: 0.6rem;
+}
+.su-notes p {
+  margin: 0;
+  max-width: 72ch;
+}

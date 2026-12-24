@@ -25,6 +25,9 @@ const text = (x, y, size, c, value, extra = '') => `<text x="${x}" y="${y}" font
 const code = (x, y, size, c, value, extra = '') => `<text x="${x}" y="${y}" font-family="Mono" font-weight="650" font-size="${size}" fill="${c}" ${extra}>${value}</text>`;
 
 export const scenes = {
+  'tools-step-up': ['#f59e0b', () => { const k = '#2b1a00'; const step = (x, y, label, fill) => `<g transform="translate(${x} ${y})"><rect width="320" height="${570 - y}" rx="18" fill="${fill}"/>${code(28, 60, 32, k, label)}</g>`; return `
+    ${step(50, 450, 'acr: basic', '#fff7e6')}${step(440, 350, 'acr: mfa', '#fde68a')}${step(830, 250, 'acr: phr', '#fff')}
+    ${text(50, 170, 72, k, 'RFC 9470')}`; }],
   'tools-token-exchange': ['#14b8a6', () => { const k = '#032622'; const card = (x, w, label, fill) => `<g transform="translate(${x} 250)"><rect width="${w}" height="190" rx="20" fill="${fill}"/>${code(28, 62, 30, k, label)}${bars([[28, 100, w * 0.6], [28, 134, w * 0.4]], k, 14)}</g>`; return `
     ${card(50, 300, 'sub: laura', '#fff')}${card(420, 340, 'act: assistant', '#ccfbf1')}${card(830, 320, 'act: booking', '#5eead4')}
     <g fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><path d="M364 345h40m-18-18l18 18-18 18"/><path d="M774 345h40m-18-18l18 18-18 18"/></g>
