@@ -72,8 +72,8 @@ describe('the step-up', () => {
     const authorize = new URL(result.calls[1].url);
     expect(authorize.searchParams.get('acr_values')).toBe('phr');
     expect(authorize.searchParams.get('max_age')).toBe('300');
-    expect(decodeJwt(result.before).payload).toMatchObject({ acr: 'mfa', auth_time: seconds - 3 * 3600, aud: API });
-    expect(decodeJwt(result.after!).payload).toMatchObject({ acr: 'phr', auth_time: seconds });
+    expect(decodeJwt(result.before).payload).toMatchObject({ acr: 'mfa', amr: ['pwd', 'otp'], auth_time: seconds - 3 * 3600, aud: API });
+    expect(decodeJwt(result.after!).payload).toMatchObject({ acr: 'phr', amr: ['pop', 'fpt'], auth_time: seconds });
     expect(result.retryChecks!.every((check) => check.ok)).toBe(true);
     expect(result.steps.map((step) => step.says)).toEqual([
       'taps.payee',

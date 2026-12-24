@@ -39,14 +39,16 @@ await scenario('a password is not enough to add a payee: challenge, passkey, ret
   assert.equal(await page.locator(`${su('steps')} li`).count(), 10);
   assert.match(await page.innerText('[data-says="challenge"]'), /acr_values="phr" max_age="300"/);
   assert.match(await page.innerText('[data-says="ask.phr"]'), /passkey/);
-  assert.match(await page.innerText(su('after')), /a passkey \(phr\)[\s\S]*just now/);
+  assert.match(await page.innerText(su('after')), /fingerprint \(fpt\)[\s\S]*phr, phishing-resistant[\s\S]*just now/);
+  assert.match(await page.innerText(su('before')), /password \(pwd\)[\s\S]*basic, one factor/);
   assert.equal(await page.locator(`${su('calls')} > li`).count(), 4);
   assert.equal(await page.getAttribute('[data-policy="payee"]', 'data-current'), '');
   const scale = await page.innerText('.su-scale');
-  for (const value of ['phrh', 'https://refeds.org/profile/', 'urn:okta:loa:', '2fa:any:ifpossible']) assert.ok(scale.includes(value), value);
+  for (const value of ['phrh', 'https://refeds.org/profile/', 'urn:okta:loa:', '2fa:any:ifpossible', 'Two factors (AAL2)']) assert.ok(scale.includes(value), value);
   assert.equal(await page.getAttribute('.su-chip[title="urn:okta:loa:2fa:any"]', 'data-level'), '2');
   const own = await page.innerText('.su-own');
-  for (const value of ['http://eidas.europa.eu/LoA/', 'Keycloak', 'acrs claim']) assert.ok(own.includes(value), value);
+  for (const value of ['http://eidas.europa.eu/LoA/', 'urn:acr.login.gov:', 'InC-Silver', 'Keycloak', 'acrs claim']) assert.ok(own.includes(value), value);
+  assert.equal(await page.getAttribute('.su-chip[title="http://idmanagement.gov/ns/assurance/aal/2?phishing_resistant=true"]', 'data-level'), '3');
 });
 
 await scenario('a recent passkey goes straight through', async (page) => {

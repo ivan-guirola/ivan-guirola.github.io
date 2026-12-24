@@ -6,6 +6,8 @@ export type Action = 'balance' | 'transfer' | 'payee';
 export type Lane = 'user' | 'app' | 'api' | 'server';
 
 export const ACRS: Acr[] = ['basic', 'mfa', 'phr'];
+/** The methods behind each level, with names from the IANA amr registry (RFC 8176). */
+export const AMR: Record<Acr, string[]> = { basic: ['pwd'], mfa: ['pwd', 'otp'], phr: ['pop', 'fpt'] };
 export const ACTIONS: Action[] = ['balance', 'transfer', 'payee'];
 /** Seconds since Laura signed in. */
 export const AGES = [120, 3 * 3600];
@@ -131,7 +133,7 @@ export async function runStepUp(signedIn: Acr, ago: number, action: Action, now 
   const issue = (acr: Acr, authTime: number) =>
     signJwt(
       { typ: 'at+jwt' },
-      { iss: SERVER, sub: USER, aud: API, client_id: CLIENT_ID, scope: SCOPE, acr, auth_time: authTime, iat: seconds, exp: seconds + LIFETIME, jti: randomId() },
+      { iss: SERVER, sub: USER, aud: API, client_id: CLIENT_ID, scope: SCOPE, acr, amr: AMR[acr], auth_time: authTime, iat: seconds, exp: seconds + LIFETIME, jti: randomId() },
       key,
     );
   const inspect = async (token: string) => checkToken(decodeJwt(token).payload, await verifyJwt(token, key.publicJwk), rule, seconds);

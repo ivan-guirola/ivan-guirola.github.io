@@ -17,6 +17,7 @@ const t = {
   ages: { 120: '2 minutes ago', 10800: '3 hours ago' },
   actions: { balance: 'See her balance', transfer: 'Send €50 to a saved payee', payee: 'Add a new payee' },
   tokens: 'Her token',
+  tokenNote: 'acr is the level reached, the LoA. amr lists the methods used, with names registered at IANA (RFC 8176). The API decides on acr, the only one of the two that RFC 9470 lets it ask for.',
   policy: 'What the bank API asks for',
   policyHead: ['', 'Accepted sign-in (acr)', 'Signed in within (max_age)'],
   needs: { balance: 'Any', transfer: 'Password and a code, or a passkey', payee: 'Passkey' },
@@ -27,7 +28,7 @@ const t = {
     'The API names the level even when only the age fails. Without acr_values, the server could sign Laura in again with just her password, and the new token still wouldn’t be enough.',
     'max_age also limits a stolen token. An old one can’t add a payee, because that needs a passkey sign-in in the last 5 minutes. A token stolen within those 5 minutes still works until they’re up.',
   ],
-  acrTitle: 'acr values in standards and products',
+  acrTitle: 'acr values and levels of assurance',
   acrPath: [
     ['The API asks for', 'acr_values="mfa phr"'],
     ['The app passes it on', '?acr_values=mfa+phr'],
@@ -35,36 +36,62 @@ const t = {
   ],
   acrPathNote: 'For a transfer the API lists both levels it accepts, in order of preference. A code is enough, so mfa goes first. The token carries the level Laura reached.',
   scaleLabel: 'acr values on a rough scale, weakest first',
-  levels: ['No confidence', 'One factor', 'Two factors', 'Phishing-resistant', 'Phishing-resistant, in hardware'],
+  levels: [
+    { name: 'No confidence', nist: 'Below AAL1' },
+    { name: 'One factor', nist: 'AAL1' },
+    { name: 'Two factors', nist: 'AAL2' },
+    { name: 'Phishing-resistant', nist: 'AAL2, phishing-resistant' },
+    { name: 'Phishing-resistant, in hardware', nist: 'AAL3' },
+  ],
+  levelsNote:
+    'The columns are the NIST SP 800-63B levels (AAL). NIST and ISO/IEC 29115 define levels of assurance but publish no acr value for them, so each provider writes its own. That is why the rows differ.',
   scale: [
     { name: 'This demo', kind: 'Demo', who: 'The bank on this page', values: [[1, 'basic'], [2, 'mfa'], [3, 'phr']] },
     { name: 'OpenID Connect Core 1.0', kind: 'Standard', who: 'OpenID Foundation', values: [[0, '0']] },
-    { name: 'OpenID EAP ACR Values 1.0', kind: 'Standard', who: 'OpenID Foundation', values: [[3, 'phr'], [4, 'phrh']] },
+    { name: 'OpenID EAP ACR Values 1.0', kind: 'Standard', who: 'OpenID Foundation. Registered at IANA', values: [[3, 'phr'], [4, 'phrh']] },
     {
       name: 'OpenID PAPE 1.0',
       kind: 'Standard',
       who: 'OpenID Foundation, from the OpenID 2.0 days',
       prefix: 'http://schemas.openid.net/pape/policies/2007/06/',
-      values: [[2, 'multi-factor'], [2, 'multi-factor-physical'], [3, 'phishing-resistant']],
+      values: [[2, 'multi-factor'], [2, 'multi-factor-physical']],
     },
-    { name: 'REFEDS', kind: 'Standard', who: 'University and research identity federations', prefix: 'https://refeds.org/profile/', values: [[1, 'sfa'], [2, 'mfa']] },
-    { name: 'SAML 2.0', kind: 'Standard', who: 'OASIS', prefix: 'urn:oasis:names:tc:SAML:2.0:ac:classes:', values: [[1, 'PasswordProtectedTransport']] },
+    { name: 'REFEDS', kind: 'Standard', who: 'University and research identity federations. Registered at IANA', prefix: 'https://refeds.org/profile/', values: [[1, 'sfa'], [2, 'mfa']] },
+    { name: 'SAML 2.0', kind: 'Standard', who: 'OASIS. Goes in AuthnContextClassRef; some providers copy it into acr', prefix: 'urn:oasis:names:tc:SAML:2.0:ac:classes:', values: [[1, 'PasswordProtectedTransport']] },
+    {
+      name: 'Login.gov',
+      kind: 'Product',
+      who: 'US government sign-in, using NIST AAL. hspd12 means a PIV or CAC smart card',
+      prefix: 'http://idmanagement.gov/ns/assurance/',
+      values: [[2, 'aal/2'], [3, 'aal/2?phishing_resistant=true'], [4, 'aal/2?hspd12=true']],
+    },
     {
       name: 'Okta',
       kind: 'Product',
-      who: 'Identity provider',
+      who: 'Identity provider. 2fa:any:ifpossible drops to one factor if there is no second one enrolled',
       prefix: 'urn:okta:loa:',
       values: [[1, '1fa:any'], [1, '1fa:pwd'], [2, '2fa:any'], [2, '2fa:any:ifpossible'], [3, 'phr', true], [4, 'phrh', true]],
     },
     { name: 'Auth0', kind: 'Product', who: 'Identity provider, part of Okta', prefix: 'http://schemas.openid.net/pape/policies/2007/06/', values: [[2, 'multi-factor']] },
   ],
   scaleNotes: [
-    'phr means a fake site can’t reuse anything it collects, with one factor or two. That puts it above codes, which a fake site can relay.',
-    'SAML context classes belong in AuthnContextClassRef. Some providers copy them into acr. Okta’s 2fa:any:ifpossible drops to one factor when the user has no second one enrolled.',
+    'phr means a fake site can’t reuse anything it collects, with one factor or two. That puts it above codes, which a fake site can relay. IANA registers phr with the old PAPE phishing-resistant URI, so both mean the same.',
   ],
   ownTitle: 'On their own scale',
+  ownNote: 'These levels also cover how well someone’s identity was checked, or their meaning depends on the product. Names from the IANA LoA registry (RFC 6711) can go in acr as they are, like the URIs.',
   own: [
     { name: 'eIDAS', values: ['low', 'substantial', 'high'], prefix: 'http://eidas.europa.eu/LoA/', text: 'The EU levels of assurance for national eIDs. They cover how the identity was checked as well as the sign-in, so they don’t map onto the scale above.' },
+    {
+      name: 'Login.gov identity levels',
+      prefix: 'urn:acr.login.gov:',
+      values: ['auth-only', 'verified', 'verified-facial-match-preferred', 'verified-facial-match-required'],
+      text: 'How well Login.gov checked who the person is (NIST IAL), not how they signed in. The older ial/1, ial/2, loa/1 and loa/3 values still work for existing apps.',
+    },
+    {
+      name: 'University federations',
+      values: ['InC-Bronze', 'InC-Silver', 'SWAMID-AL1', 'SWAMID-AL2', 'SWAMID-AL3', 'RAF-Cappuccino', 'RAF-Espresso'],
+      text: 'Registered names from the IANA LoA registry, from InCommon in the US, SWAMID in Sweden and the REFEDS Assurance Framework. They are mostly about how well the person’s identity was checked, and some also set rules for the sign-in.',
+    },
     { name: 'Keycloak', values: ['0', '1'], text: '0 when only the SSO cookie was used, 1 after a full sign-in. An ACR to LoA mapping lets you name your own levels, such as gold for level 2.' },
     { name: 'Microsoft Entra ID', values: ['c1', 'c2', '…'], text: 'One per Conditional Access authentication context. They arrive in the acrs claim, and the API asks for them with insufficient_claims and a claims parameter instead of RFC 9470.' },
     { name: 'PingAM', values: [], text: 'Names you define, each mapped to a journey in the OAuth2 provider.' },
@@ -106,7 +133,9 @@ const t = {
     before: 'Before',
     after: 'After the step-up',
     unchanged: 'The app keeps using this token.',
-    rows: { sub: 'For', aud: 'Works at', acr: 'Signed in with', auth_time: 'Signed in at', iat: 'Token issued at' },
+    rows: { sub: 'For', aud: 'Works at', amr: 'Methods', acr: 'Level', auth_time: 'Signed in at', iat: 'Token issued at' },
+    levelNames: { basic: 'one factor', mfa: 'two factors', phr: 'phishing-resistant' },
+    methods: { pwd: 'password', otp: 'one-time code', pop: 'key on her device', fpt: 'fingerprint' },
     names: { 'laura.martin': 'Laura', 'https://api.bank.example': 'Bank API' },
     fullToken: 'Full token',
     checked: 'What the API checked',
@@ -177,6 +206,8 @@ const t = {
       </div>
     </div>
 
+    <p class="fine su-path-note">{t.tokenNote}</p>
+
     <h2>{t.policy}</h2>
     <div class="ra-table">
       <table>
@@ -230,7 +261,7 @@ const t = {
     <div class="su-scale">
       <div class="su-scale-head" aria-hidden="true">
         <span></span>
-        {t.levels.map((level, i) => <span data-level={i}>{level}</span>)}
+        {t.levels.map((level, i) => <span data-level={i}>{level.name}<small>{level.nist}</small></span>)}
       </div>
       <ul aria-label={t.scaleLabel}>
         {
@@ -247,8 +278,11 @@ const t = {
                     .filter(([at]) => at === i)
                     .map(([, value, whole]) => (
                       <span class="su-chip" data-level={i} title={whole || !row.prefix ? String(value) : row.prefix + value}>
-                        <code>{value}</code>
-                        <span class="su-lvl">{level}</span>
+                        <code>
+                          {String(value).split('?')[0]}
+                          {String(value).includes('?') && <span class="su-q">?{String(value).split('?')[1]}</span>}
+                        </code>
+                        <span class="su-lvl">{`${level.name} (${level.nist})`}</span>
                       </span>
                     ))}
                 </div>
@@ -258,9 +292,11 @@ const t = {
         }
       </ul>
     </div>
+    <p class="fine su-path-note">{t.levelsNote}</p>
     {t.scaleNotes.map((note) => <p class="fine su-path-note">{note}</p>)}
 
     <h3 class="su-own-title">{t.ownTitle}</h3>
+    <p class="fine su-path-note">{t.ownNote}</p>
     <ul class="su-own">
       {
         t.own.map((item) => (
@@ -313,7 +349,8 @@ const t = {
     const rows: [string, string][] = [
       ['sub', text.names[payload.sub] ?? payload.sub],
       ['aud', text.names[payload.aud] ?? payload.aud],
-      ['acr', `${text.plain[payload.acr]} (${payload.acr})`],
+      ['amr', payload.amr.map((method: string) => `${text.methods[method]} (${method})`).join(', ')],
+      ['acr', `${payload.acr}, ${text.levelNames[payload.acr]}`],
       ['auth_time', `${clock(payload.auth_time)}, ${since < 60 ? text.justNow : text.ages[since] ?? ''}`],
       ['iat', clock(payload.iat)],
     ];
