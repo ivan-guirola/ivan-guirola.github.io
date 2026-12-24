@@ -28,6 +28,42 @@ const t = {
     'basic and mfa are names this server picked. phr comes from the OpenID EAP ACR Values spec, for phishing-resistant sign-in. The token is a JWT access token (RFC 9068) that carries acr and auth_time; with opaque tokens the API gets them from introspection.',
     'max_age also limits what a stolen token can do. An old token can’t add a payee, because that takes a passkey sign-in in the last 5 minutes, which the thief can’t do.',
   ],
+  acrTitle: 'acr values you’ll come across',
+  acrGroups: [
+    {
+      name: 'On this page',
+      items: [
+        ['basic', 'This demo', 'Password only. A name this server picked.'],
+        ['mfa', 'This demo', 'Password and a one-time code. Also a name this server picked.'],
+        ['phr', 'OpenID EAP ACR Values 1.0', 'Phishing-resistant: nothing a fake site collects lets it sign in as the user. A passkey qualifies.'],
+      ],
+    },
+    {
+      name: 'Standards',
+      items: [
+        ['0', 'OpenID Connect Core 1.0', 'No confidence that the same person is there, as with a long-lived cookie. It shouldn’t authorize anything of monetary value.'],
+        ['phrh', 'OpenID EAP ACR Values 1.0', 'Phishing-resistant, with the key kept in hardware: a security key, a TPM or a secure enclave.'],
+        ['https://refeds.org/profile/mfa', 'REFEDS MFA Profile', 'Multi-factor, as used by research and education federations.'],
+        ['https://refeds.org/profile/sfa', 'REFEDS SFA Profile', 'Single factor that meets the REFEDS baseline.'],
+        ['http://eidas.europa.eu/LoA/low', 'eIDAS', 'Lowest of the three EU levels of assurance for national eIDs. The levels cover the identity check as well as the sign-in.'],
+        ['http://eidas.europa.eu/LoA/substantial', 'eIDAS', 'Middle EU level, usually two factors.'],
+        ['http://eidas.europa.eu/LoA/high', 'eIDAS', 'Highest EU level, usually a chip card or hardware-backed key.'],
+        ['http://schemas.openid.net/pape/policies/2007/06/multi-factor', 'OpenID PAPE 1.0', 'Multi-factor. PAPE, from the OpenID 2.0 days, also defines phishing-resistant and multi-factor-physical.'],
+        ['urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport', 'SAML 2.0', 'Password over TLS. Some providers reuse SAML context classes like this one, X509 or Kerberos as acr values.'],
+      ],
+    },
+    {
+      name: 'Products',
+      items: [
+        ['urn:okta:loa:1fa:any', 'Okta', 'Any one factor. urn:okta:loa:1fa:pwd asks for the password.'],
+        ['urn:okta:loa:2fa:any', 'Okta', 'Any two factors. urn:okta:loa:2fa:any:ifpossible falls back to one when the user has no second factor. Okta also accepts phr and phrh.'],
+        ['1', 'Keycloak', 'Default after a full sign-in. 0 when only the SSO cookie was used. With an ACR to LoA mapping you name the levels yourself, such as silver for 1 and gold for 2.'],
+        ['c1, c2…', 'Microsoft Entra ID', 'Conditional Access authentication contexts. They arrive in the acrs claim, and the API asks for them with insufficient_claims and a claims parameter instead of RFC 9470.'],
+        ['http://schemas.openid.net/pape/policies/2007/06/multi-factor', 'Auth0', 'The PAPE value above, used to ask for MFA in a step-up.'],
+        ['Names you define', 'PingAM', 'acr_values that the OAuth2 provider maps to journeys.', 'plain'],
+      ],
+    },
+  ],
   client: {
     lanes: { user: 'Laura', app: 'Bank app', api: 'Bank API', server: 'Authorization server' },
     steps: {
@@ -172,6 +208,28 @@ const t = {
     </details>
 
     <div class="su-notes">{t.notes.map((note) => <p class="fine">{note}</p>)}</div>
+
+    <h2>{t.acrTitle}</h2>
+    <div class="su-acrs">
+      {
+        t.acrGroups.map((group) => (
+          <section>
+            <h3>{group.name}</h3>
+            <dl>
+              {group.items.map(([value, source, meaning, plain]) => (
+                <div>
+                  <dt>
+                    {plain ? <strong>{value}</strong> : <code>{value}</code>}
+                    <span>{source}</span>
+                  </dt>
+                  <dd>{meaning}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))
+      }
+    </div>
   </div>
 
   <script type="application/json" id="su-text" set:html={JSON.stringify(t.client)} />

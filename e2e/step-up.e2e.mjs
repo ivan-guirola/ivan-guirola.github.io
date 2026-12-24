@@ -42,6 +42,8 @@ await scenario('a password is not enough to add a payee: challenge, passkey, ret
   assert.match(await page.innerText(su('after')), /a passkey \(phr\)[\s\S]*just now/);
   assert.equal(await page.locator(`${su('calls')} > li`).count(), 4);
   assert.equal(await page.getAttribute('[data-policy="payee"]', 'data-current'), '');
+  const acrs = await page.innerText('.su-acrs');
+  for (const value of ['phrh', 'https://refeds.org/profile/mfa', 'http://eidas.europa.eu/LoA/high', 'urn:okta:loa:2fa:any', 'Keycloak', 'acrs claim']) assert.ok(acrs.includes(value), value);
 });
 
 await scenario('a recent passkey goes straight through', async (page) => {
