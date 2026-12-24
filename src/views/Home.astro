@@ -13,14 +13,14 @@ const photo = Object.values(
 )[0]?.default;
 
 const iamStart = new Date('2021-01-01T00:00:00Z');
-const years = Math.floor((Date.now() - iamStart.getTime()) / (365.25 * 24 * 3600 * 1000));
+const years = Math.round((Date.now() - iamStart.getTime()) / (365.25 * 24 * 3600 * 1000));
 const yearWords = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
 const t = {
   description:
-    'Iván Guirola, identity and access (IAM) architecture specialist based in Barcelona: design of authentication, federation and identity governance solutions with OAuth 2.0, OIDC, SAML and SCIM.',
+    'Iván Guirola, identity and access management (IAM) architect based in Barcelona: workforce and customer identity (CIAM), authentication, federation and identity governance with OAuth 2.0, OIDC, SAML and SCIM.',
   h1: 'Iván Guirola Ullate',
-  lead: `Identity and access management (IAM) architect based in Barcelona, with more than ${yearWords[years] ?? years} years of experience designing identity solutions for large organisations: authentication, federation, authorization and identity governance on the leading platforms.`,
+  lead: `Identity and access management (IAM) architect based in Barcelona, with ${yearWords[years] ?? years} years of experience in workforce and customer identity (CIAM) projects: authentication, federation, authorization and identity governance on the leading platforms.`,
   cv: 'See my CV',
   contact: 'Get in touch',
   mapTitle: 'What I design',
@@ -34,8 +34,8 @@ const parts = [
   {
     key: 'person',
     name: 'People',
-    text: 'How people sign in: single sign-on, multi-factor authentication and passkeys, so access is safer and needs fewer passwords.',
-    tags: ['SSO', 'MFA', 'Passkeys (FIDO2)'],
+    text: 'How employees and customers sign in: single sign-on, multi-factor authentication and passkeys, so access is safer and needs fewer passwords.',
+    tags: ['Workforce', 'CIAM', 'SSO', 'MFA', 'Passkeys (FIDO2)'],
   },
   {
     key: 'app',
@@ -53,7 +53,7 @@ const parts = [
     key: 'dir',
     name: 'Directories',
     text: 'Where accounts live: user migrations and keeping identities in sync between HR, directories and applications, with SCIM where the application supports it.',
-    tags: ['Active Directory', 'Microsoft Entra ID', 'OpenDJ', 'LDAP', 'SCIM 2.0'],
+    tags: ['Active Directory', 'Microsoft Entra ID', 'PingDS', 'OpenDJ', 'LDAP', 'SCIM 2.0'],
   },
   {
     key: 'api',
@@ -65,7 +65,7 @@ const parts = [
     key: 'authz',
     name: 'Access control',
     text: 'Who can do what, and under which conditions. I design access models based on roles (RBAC), attributes (ABAC) or policies (PBAC), depending on what each case needs, from the role catalogue to fine-grained authorization decisions.',
-    tags: ['RBAC', 'ABAC', 'PBAC', 'PingAuthorize', 'Open Policy Agent (OPA)', 'Keycloak Authorization Services', 'and more'],
+    tags: ['RBAC', 'ABAC', 'PBAC', 'XACML', 'PingAuthorize', 'Open Policy Agent (OPA)', 'Keycloak Authorization Services', 'and more'],
   },
   {
     key: 'gov',
@@ -93,15 +93,15 @@ const areas = [
   ],
   [
     'Maturity and security reviews',
-    'Assessment of access management deployments already in production to identify vulnerabilities and improvements.',
+    'Audits of access management platforms already in production, such as Okta or Ping Identity, to identify security risks and improvements.',
   ],
   [
     'Non-human and decentralized identity',
-    'Knowledge of non-human identity (NHI) management, with the NHI Foundation Level certification, and of decentralized identifiers (DIDs).',
+    'Evaluation of how IAM platforms manage non-human identities (NHI), with the NHI Foundation Level certification. Verifiable credential pilots and evaluation of EUDI Wallet orchestrators.',
   ],
   [
     'Custom extensions',
-    'Building what the product does not cover: Keycloak SPIs and PingAM and PingIDM nodes and scripts in Java and Groovy.',
+    'Building what the product does not cover: Keycloak SPIs, and nodes and scripts for Ping Identity in Java, Groovy and JavaScript.',
   ],
 ];
 
@@ -218,7 +218,11 @@ const tools = (await getCollection('projects', (e) => e.data.featured && !e.data
       {
         certifications.map((c) => (
           <li>
-            <img class="logo" src={`/logos/${c.logo}`} alt="" width="44" height="44" loading="lazy" />
+            {c.logo ? (
+              <img class="logo" src={`/logos/${c.logo}`} alt="" width="44" height="44" loading="lazy" />
+            ) : (
+              <span class="logo logo-text" aria-hidden="true">{c.issuer[0]}</span>
+            )}
             <div>
               <strong>{c.name}</strong>
               <span>{c.issuer}</span>

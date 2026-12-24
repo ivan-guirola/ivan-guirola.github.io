@@ -486,6 +486,13 @@ body:has(.project-note, .page-head .fine) .disclaimer {
   font: 0.8rem var(--mono);
   color: var(--muted);
 }
+.logo.logo-text {
+  display: grid;
+  place-items: center;
+  align-self: auto;
+  color: #07090f;
+  font: 650 1.1rem/1 var(--display);
+}
 .logo {
   flex: none;
   width: 2.75rem;

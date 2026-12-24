@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { chromium } from 'playwright-core';
+import { looks } from './og-art.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const DIST = join(ROOT, 'dist');
@@ -37,8 +38,13 @@ const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
 
 const imageName = (path) => (path.replace(/^\/|\/$/g, '').replace(/\//g, '-') || 'home') + '.png';
 
-function card({ title, description, path, home }) {
-  const size = home ? 96 : title.length > 32 ? 68 : 80;
+const photo = `data:image/jpeg;base64,${(await readFile(join(ROOT, 'src', 'assets', 'profile.jpeg'))).toString('base64')}`;
+const brand = { bg: '#07090f', ink: '#eef0f7' };
+
+function card({ title, name, home }) {
+  const { bg, ink, art } = looks[name] ?? brand;
+  const longest = Math.max(...title.split(' ').map((word) => word.length));
+  const size = Math.min(home ? 124 : 104, Math.floor(1080 / longest), title.length > 26 ? 88 : 104 + (home ? 20 : 0));
   return `<!doctype html>
 <html><head><meta charset="utf-8"><style>
 @font-face { font-family: Display; src: url(${fonts.display}); font-weight: 200 800; }
@@ -48,41 +54,28 @@ function card({ title, description, path, home }) {
 * { box-sizing: border-box; margin: 0; }
 html, body { width: 1200px; height: 630px; }
 body {
-  position: relative; overflow: hidden; padding: 72px 80px 64px;
-  display: flex; flex-direction: column;
-  background: #07090f; color: #eef0f7; font-family: Sans, sans-serif;
+  display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 56px; padding: 64px 72px;
+  overflow: hidden; background: ${bg}; color: ${ink}; font-family: Sans, sans-serif;
 }
-body::before {
-  content: ''; position: absolute; inset: 0;
-  background-image: linear-gradient(#212a3d 1px, transparent 1px), linear-gradient(90deg, #212a3d 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse 90% 80% at 85% 10%, #000 10%, transparent 75%);
-  opacity: .55;
-}
-body::after {
-  content: ''; position: absolute; width: 620px; height: 620px; right: -180px; top: -260px;
-  background: radial-gradient(circle, rgb(148 131 255 / .28), transparent 65%);
-}
-header, main, footer { position: relative; z-index: 1; }
-header { display: flex; align-items: center; gap: 18px; font-size: 26px; font-weight: 500; }
-header svg { width: 48px; height: 48px; }
-main { margin-top: auto; max-width: 980px; }
-h1 { font-family: Display, sans-serif; font-weight: 650; letter-spacing: -.02em; line-height: 1.04; font-size: ${size}px; }
-p {
-  margin-top: 26px; font-size: 30px; line-height: 1.4; color: #98a1b8;
-  display: -webkit-box; -webkit-line-clamp: ${home ? 3 : 2}; -webkit-box-orient: vertical; overflow: hidden;
-}
-footer { margin-top: 48px; font-family: Mono, monospace; font-size: 22px; color: #9483ff; }
+.text { display: flex; flex-direction: column; justify-content: space-between; }
+header { display: flex; align-items: center; gap: 18px; font-size: 30px; font-weight: 550; }
+header svg { width: 52px; height: 52px; }
+h1 { font-family: Display, sans-serif; font-weight: 700; letter-spacing: -.025em; line-height: .98; font-size: ${size}px; }
+h1 + p { margin-top: 26px; font-size: 36px; line-height: 1.3; opacity: .8; }
+.art { align-self: center; width: 440px; height: 440px; }
+.photo { align-self: center; width: 440px; height: 440px; border-radius: 50%; object-fit: cover; }
 </style></head><body>
-<header>
-  <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#eef0f7"/><rect x="6.5" y="9" width="3.4" height="14" fill="#07090f"/><path d="M24.3 11.5A6.6 6.6 0 1 0 26 16h-5.4" fill="none" stroke="#07090f" stroke-width="3.2"/></svg>
-  ${home ? 'Identity and access management' : 'Iván Guirola'}
-</header>
-<main>
-  <h1>${escape(title)}</h1>
-  <p>${escape(description)}</p>
-</main>
-<footer>ivan-guirola.github.io${escape(path.replace(/\/$/, ''))}</footer>
+<div class="text">
+  <header>
+    <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="${ink}"/><rect x="6.5" y="9" width="3.4" height="14" fill="${bg}"/><path d="M24.3 11.5A6.6 6.6 0 1 0 26 16h-5.4" fill="none" stroke="${bg}" stroke-width="3.2"/></svg>
+    ${home ? 'ivan-guirola.github.io' : 'Iván Guirola'}
+  </header>
+  <div>
+    <h1>${escape(title)}</h1>
+    ${home ? '<p>Identity and access management (IAM) architect</p>' : ''}
+  </div>
+</div>
+${art ? `<svg class="art" viewBox="0 0 440 440">${art}</svg>` : `<img class="photo" src="${photo}" alt="">`}
 </body></html>`;
 }
 
@@ -96,9 +89,13 @@ for (const file of await pages(DIST)) {
   const home = path === '/';
   if (!home && !meta(html, 'property', 'og:title')) continue;
   const title = home ? 'Iván Guirola' : meta(html, 'property', 'og:title').replace(/ \| Iván Guirola$/, '');
-  await page.setContent(card({ title, description: meta(html, 'name', 'description'), path, home }), { waitUntil: 'load' });
+  await page.setContent(card({ title, name: imageName(path).replace('.png', ''), home }), { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: join(OUT, imageName(path)) });
   console.log(imageName(path));
 }
+await page.setContent(card({ title: 'Verifiable credentials with SD-JWT', name: 'openid4vc-demo' }), { waitUntil: 'load' });
+await page.evaluate(() => document.fonts.ready);
+await page.screenshot({ path: join(OUT, 'openid4vc-demo.png') });
+console.log('openid4vc-demo.png');
 await browser.close();
