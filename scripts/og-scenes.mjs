@@ -40,9 +40,9 @@ export const scenes = {
   'tools-passkeys': ['#c8f44a', () => { const k = '#141c02'; return `
     <g fill="none" stroke="${k}" stroke-width="21" stroke-linecap="round">${ridges()}</g>
     <circle cx="600" cy="290" r="68" fill="${k}"/><path d="M572 330h56l34 160a12 12 0 0 1-12 14H550a12 12 0 0 1-12-14z" fill="${k}"/>`; }],
-  'openid4vc-demo': ['#d91f86', () => { const k = '#2e0419'; return `
+  'openid4vc-demo': ['#d9cdb8', () => { const k = '#2f2a22'; return `
     <g transform="translate(905 330) rotate(12)">
-      <path d="M-150 -245H150V-40a40 40 0 0 0 0 80V245H-150V40a40 40 0 0 0 0-80z" fill="#ffd23f"/>
+      <path d="M-150 -245H150V-40a40 40 0 0 0 0 80V245H-150V40a40 40 0 0 0 0-80z" fill="#c9744f"/>
       <path d="M-96 0H96" stroke="${k}" stroke-width="8" stroke-dasharray="2 22" stroke-linecap="round"/>
       <path d="M0-196l19 41 45 5-33 31 9 45-40-22-40 22 9-45-33-31 45-5z" fill="${k}"/>
       <g fill="${k}"><rect x="-92" y="62" width="184" height="20" rx="6"/><rect x="-92" y="100" width="120" height="20" rx="6"/></g>
@@ -51,9 +51,9 @@ export const scenes = {
       <rect x="-345" y="-215" width="690" height="430" rx="40" fill="#fff"/>
       <rect x="-300" y="-168" width="156" height="186" rx="20" fill="${k}"/>
       <g fill="${k}"><rect x="-108" y="-168" width="400" height="46" rx="6"/><rect x="-108" y="-98" width="270" height="46" rx="6"/><rect x="-108" y="-28" width="336" height="46" rx="6"/></g>
-      <rect x="-300" y="58" width="600" height="116" rx="58" fill="#d91f86"/>
+      <rect x="-300" y="58" width="600" height="116" rx="58" fill="#4d6b57"/>
       <text x="-246" y="146" font-family="Display" font-weight="750" font-size="88" fill="#fff" letter-spacing="-2">18+</text>
-      <circle cx="238" cy="116" r="42" fill="#fff"/>${check(234, 119, 20, '#d91f86', 12)}</g>`; }],
+      <circle cx="238" cy="116" r="42" fill="#fff"/>${check(234, 119, 20, '#4d6b57', 12)}</g>`; }],
   'tools-dpop': ['#1f5eff', () => { const k = '#071638'; return `<g transform="translate(37 12) scale(.92) rotate(-8 600 315)">
     <g fill="none" stroke="${k}" stroke-width="22"><rect x="404" y="282" width="112" height="66" rx="33"/><rect x="560" y="282" width="112" height="66" rx="33"/></g>
     <g stroke="${k}" stroke-width="24" stroke-linecap="round"><path d="M496 315h84M652 315h60"/></g>
