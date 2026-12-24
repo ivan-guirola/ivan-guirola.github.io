@@ -58,7 +58,7 @@ const table = matrix();
     <div class="ma-outcome" data-ma="outcome">
       <p class="ma-verdict" data-ma="verdict"></p>
       <p data-ma="because"></p>
-      <p class="ma-defence"><strong>{t.defence}:</strong> <span data-ma="defence"></span></p>
+      <p class="ma-defence" data-ma="defence-line"><strong data-ma="defence-label">{t.defence}</strong>: <span data-ma="defence"></span></p>
     </div>
 
     <h2>{t.table}</h2>
@@ -98,13 +98,13 @@ const table = matrix();
     <p class="fine ma-note">{t.note}</p>
   </div>
 
-  <script type="application/json" id="ma-text" set:html={JSON.stringify({ taken: t.taken, stopped: t.stopped })} />
+  <script type="application/json" id="ma-text" set:html={JSON.stringify({ taken: t.taken, stopped: t.stopped, defence: t.defence })} />
   <ProjectNav current="mfa-attacks" />
 </Base>
 
 <script>
-  import { scenario, type Attack, type Lane, type Method } from '../lib/attacks/attacks';
-  import { ATTACK_SUMMARIES, BECAUSE, DEFENCES, LANES, STEPS } from '../lib/attacks/text';
+  import { METHODS, scenario, type Attack, type Lane, type Method } from '../lib/attacks/attacks';
+  import { ATTACK_SUMMARIES, BECAUSE, DEFENCES, LANES, NO_METHOD, STEPS } from '../lib/attacks/text';
 
   const text = JSON.parse(document.getElementById('ma-text')!.textContent!);
   const el = (name: string) => document.querySelector<HTMLElement>(`[data-ma="${name}"]`)!;
@@ -143,6 +143,9 @@ const table = matrix();
     el('verdict').textContent = story.outcome === 'blocked' ? text.stopped : text.taken;
     el('because').textContent = BECAUSE[story.because];
     el('defence').textContent = DEFENCES[attack];
+    const noMethod = METHODS.every((each) => scenario(attack, each).outcome === 'compromised');
+    el('defence-label').textContent = noMethod ? NO_METHOD : text.defence;
+    el('defence-line').dataset.noMethod = String(noMethod);
     for (const button of attackButtons) button.setAttribute('aria-pressed', String(button.dataset.attack === attack));
     for (const button of methodButtons) button.setAttribute('aria-pressed', String(button.dataset.method === method));
     for (const cell of cells) cell.setAttribute('aria-current', String(cell.dataset.cell === `${attack}:${method}`));

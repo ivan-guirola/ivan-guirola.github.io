@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ATTACKS, METHODS, matrix, scenario } from './attacks';
-import { ATTACK_LABELS, ATTACK_SUMMARIES, BECAUSE, DEFENCES, METHOD_LABELS, STEPS } from './text';
+import { ATTACK_LABELS, ATTACK_SUMMARIES, BECAUSE, DEFENCES, METHOD_LABELS, NO_METHOD, STEPS } from './text';
 
 describe('the summary table', () => {
   const table = matrix();
@@ -21,6 +21,13 @@ describe('the summary table', () => {
 
   it('a SIM swap only beats SMS', () => {
     expect(row('simswap')).toBe('ooxxxx');
+  });
+
+  it('gives a non-MFA defence for the attacks no method stops', () => {
+    expect(NO_METHOD).toBeTruthy();
+    expect(DEFENCES.devicecode).toMatch(/Conditional Access/);
+    expect(DEFENCES.consent).toMatch(/consent/);
+    expect(DEFENCES.cookie).toMatch(/bound to the device/);
   });
 
   it('device code, consent and cookie theft beat even a passkey', () => {

@@ -109,8 +109,10 @@ export const DEFENCES: Record<Attack, string> = {
   aitm: 'Passkeys or certificate-based sign-in, which are tied to the real address.',
   fatigue: 'Number matching, a limit on requests, and showing where the sign-in comes from.',
   simswap: 'Not using SMS as a factor, and a PIN with the carrier for number changes.',
-  devicecode: 'Blocking the device code flow where it is not needed, for example with Conditional Access.',
-  consent: 'Letting only administrators approve apps, or only verified publishers.',
-  cookie: 'Sessions tied to the device (token binding, DPoP), short sessions and continuous access evaluation.',
+  devicecode: 'Block the device code flow with Conditional Access except for the devices that need it, alert on device code sign-ins, and teach people that a sign-in code never arrives by email or chat.',
+  consent: 'Turn off user consent, or allow it only for verified publishers and low-risk permissions, with an admin approval workflow for the rest. Review and revoke app permissions regularly.',
+  cookie: 'Sessions bound to the device (token protection, DPoP), short session lifetimes, continuous access evaluation to cut sessions when risk changes, and endpoint protection against infostealers.',
   qr: 'The same as for phishing with a proxy: passkeys. Also filters that read QR codes in email.',
 };
+
+export const NO_METHOD = 'No sign-in method stops this attack. What does';
