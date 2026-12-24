@@ -46,6 +46,9 @@ await scenario('a password is not enough to add a payee: challenge, passkey, ret
   const scale = await page.innerText('.su-scale');
   for (const value of ['phrh', 'https://refeds.org/profile/', 'urn:okta:loa:', '2fa:any:ifpossible', 'Two factors (AAL2)']) assert.ok(scale.includes(value), value);
   assert.equal(await page.getAttribute('.su-chip[title="urn:okta:loa:2fa:any"]', 'data-level'), '2');
+  assert.equal(await page.locator('.su-amr li').count(), 21);
+  assert.deepEqual(await page.locator('.su-amr li[data-used="true"] code').allInnerTexts(), ['pwd', 'otp', 'pop', 'fpt']);
+  assert.match(await page.innerText('.su-amr-other'), /wiaormfa/);
   const own = await page.innerText('.su-own');
   for (const value of ['http://eidas.europa.eu/LoA/', 'urn:acr.login.gov:', 'InC-Silver', 'Keycloak', 'acrs claim']) assert.ok(own.includes(value), value);
   assert.equal(await page.getAttribute('.su-chip[title="http://idmanagement.gov/ns/assurance/aal/2?phishing_resistant=true"]', 'data-level'), '3');

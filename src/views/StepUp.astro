@@ -96,6 +96,51 @@ const t = {
     { name: 'Microsoft Entra ID', values: ['c1', 'c2', '…'], text: 'One per Conditional Access authentication context. They arrive in the acrs claim, and the API asks for them with insufficient_claims and a claims parameter instead of RFC 9470.' },
     { name: 'PingAM', values: [], text: 'Names you define, each mapped to a journey in the OAuth2 provider.' },
   ],
+  amrTitle: 'amr values',
+  amrNote:
+    'The method names are registered at IANA (RFC 8176, plus pop from OpenID EAP), and many providers use them, though not always with the same meaning. The filled ones are the methods this demo uses.',
+  amrUsed: ['pwd', 'otp', 'pop', 'fpt'],
+  amrUsedLabel: 'used in this demo',
+  amrGroups: [
+    { name: 'Something you know', tone: 1, items: [['pwd', 'Password'], ['pin', 'PIN or pattern'], ['kba', 'Knowledge-based questions']] },
+    {
+      name: 'Something you have',
+      tone: 2,
+      items: [
+        ['otp', 'One-time password'],
+        ['sms', 'Confirmation by text message'],
+        ['tel', 'Confirmation by phone call'],
+        ['hwk', 'Key in hardware'],
+        ['swk', 'Key in software'],
+        ['pop', 'Key, in hardware or software'],
+        ['sc', 'Smart card'],
+      ],
+    },
+    { name: 'Something you are', tone: 3, items: [['fpt', 'Fingerprint'], ['face', 'Face'], ['iris', 'Iris'], ['retina', 'Retina'], ['vbm', 'Voice']] },
+    {
+      name: 'Context and summaries',
+      tone: 0,
+      items: [
+        ['mfa', 'More than one factor'],
+        ['mca', 'More than one channel'],
+        ['user', 'Presence test, such as touching a key'],
+        ['geo', 'Location'],
+        ['rba', 'Risk-based check'],
+        ['wia', 'Windows integrated sign-in'],
+      ],
+    },
+  ],
+  amrOther: {
+    name: 'Microsoft Entra ID, outside the registry',
+    items: [
+      ['rsa', 'Proof of an RSA key, as with the Authenticator app'],
+      ['fed', 'Federated sign-in'],
+      ['ngcmfa', 'Same as mfa, for some advanced credentials'],
+      ['wiaormfa', 'Windows sign-in or MFA'],
+      ['none', 'No completed sign-in'],
+    ],
+    note: 'Entra’s otp also covers codes sent by email or text message. In the registry, confirmation by text message is sms.',
+  },
   client: {
     lanes: { user: 'Laura', app: 'Bank app', api: 'Bank API', server: 'Authorization server' },
     steps: {
@@ -315,6 +360,45 @@ const t = {
         ))
       }
     </ul>
+
+    <h2>{t.amrTitle}</h2>
+    <p class="fine su-path-note">{t.amrNote}</p>
+    <div class="su-amr">
+      {
+        t.amrGroups.map((group) => (
+          <section data-tone={group.tone}>
+            <h3>{group.name}</h3>
+            <ul>
+              {group.items.map(([value, label]) => (
+                <li data-used={String(t.amrUsed.includes(value))}>
+                  <code>{value}</code>
+                  <span>
+                    {label}
+                    {t.amrUsed.includes(value) && <span class="su-sr">, {t.amrUsedLabel}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+    <div class="su-amr-other">
+      <section>
+        <strong>{t.amrOther.name}</strong>
+        <ul>
+          {
+            t.amrOther.items.map(([value, label]) => (
+              <li>
+                <code>{value}</code>
+                <span>{label}</span>
+              </li>
+            ))
+          }
+        </ul>
+        <p>{t.amrOther.note}</p>
+      </section>
+    </div>
   </div>
 
   <script type="application/json" id="su-text" set:html={JSON.stringify(t.client)} />

@@ -4490,3 +4490,95 @@ h3.rx-payload {
   gap: 0.1rem;
   border-radius: 12px;
 }
+.su-amr {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 48rem) {
+  .su-amr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.su-amr section {
+  --tone: var(--line-strong);
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.su-amr section[data-tone='1'] {
+  --tone: var(--warn);
+}
+.su-amr section[data-tone='2'] {
+  --tone: var(--accent-2);
+}
+.su-amr section[data-tone='3'] {
+  --tone: var(--ok);
+}
+.su-amr h3 {
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+}
+.su-amr ul,
+.su-amr-other ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.su-amr li,
+.su-amr-other li {
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: baseline;
+  font-size: 0.9rem;
+}
+.su-amr li code,
+.su-amr-other li code {
+  justify-self: start;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--tone, var(--line-strong));
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+.su-amr li[data-used='true'] code {
+  background: color-mix(in srgb, var(--tone) 35%, var(--surface));
+  color: var(--ink);
+  font-weight: 700;
+}
+.su-amr li[data-used='true'] > span {
+  font-weight: 600;
+}
+.su-amr-other {
+  margin-top: -0.5rem;
+}
+.su-amr-other section {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+}
+.su-amr-other p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.su-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.su-amr-other li {
+  grid-template-columns: 6.2rem minmax(0, 1fr);
+}
+@media (min-width: 48rem) {
+  .su-amr-other section {
+    width: calc(50% - 0.5rem);
+  }
+}
