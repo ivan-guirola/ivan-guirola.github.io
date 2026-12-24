@@ -6,7 +6,7 @@ import { jobs, skills, certifications, education, languages } from '../data/cv';
 const t = {
   title: 'CV',
   description: 'Résumé of Iván Guirola: IAM experience at KPMG and Accenture, certifications and skills.',
-  lead: 'Identity and access management (IAM) architect, for workforce and customer identity (CIAM). Barcelona.',
+  lead: 'Senior IAM Cybersecurity Specialist. Identity architecture for workforce and customer identity (CIAM), based in Barcelona.',
   print: 'Save as PDF',
   experience: 'Experience',
   skills: 'Skills',
@@ -101,7 +101,7 @@ const month = (ym: string | null) => (ym ? fmt.format(new Date(`${ym}-01T00:00:0
           <li>
             <strong>{e.title}</strong>
             <span>
-              {e.school}, {e.years}
+              {e.school}, {e.years}{e.grade && `, grade ${e.grade}`}
             </span>
           </li>
         ))

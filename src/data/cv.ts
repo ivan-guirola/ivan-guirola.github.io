@@ -15,33 +15,24 @@ export const jobs: Job[] = [
     start: '2025-11',
     end: null,
     points: [
-      'Design identity architectures for workforce and customer identity (CIAM), including the APIs, microservices and technical documentation around them.',
-      'Provide technical leadership on identity projects and Keycloak managed services: architecture, integrations and technical changes.',
-      'Implement authentication factors in Ping Identity SaaS, including passkeys (FIDO2 / WebAuthn) and multi-factor authentication (MFA).',
-      'Act as the technical point of contact for clients, presenting solutions and explaining design decisions.',
-      'Audit access management platforms (Okta, Ping Identity), identifying security risks and recommending improvements.',
-      'Evaluate non-human identity (NHI) and access management platforms through hands-on testing and vendor comparison.',
-      'Assess EUDI Wallet orchestration platforms and build verifiable credential pilots.',
-      'Analyse client needs (AS-IS / TO-BE), benchmark IAM solutions and support the selection of the one to deploy.',
-      'Build custom SPI authenticators and mappers for Keycloak / RHBK, and design ETLs to migrate users.',
-      'Run deployments through GitLab CI/CD pipelines.',
-      'Automated an internal process with Microsoft Power Automate and Copilot Studio.',
+      'Design identity architectures for workforce and customer identity (CIAM).',
+      'Provide technical leadership on identity projects and managed services.',
+      'Present solutions and design decisions to clients.',
+      'Evaluate and audit identity platforms, including Non-Human Identity (NHI) management.',
     ],
   },
   {
     company: 'KPMG',
-    place: 'Barcelona',
+    place: 'Remote',
     role: 'Technology Expert',
     start: '2023-11',
-    end: '2025-11',
+    end: '2025-12',
     points: [
-      'Developed identity governance processes in Saviynt, including rules, workflows and custom SQL.',
-      'Automated the identity lifecycle with Joiner, Mover, Leaver workflows and provisioning policies.',
-      'Designed and implemented IAM strategies, integrating applications and APIs through OAuth 2.0, OpenID Connect, SAML and SCIM.',
-      'Designed policy-based authorization architectures with XACML and PingAuthorize, including a demo for a banking client.',
-      'Developed custom scripts and next-generation nodes in JavaScript for Ping Identity SaaS (formerly ForgeRock).',
-      'Conducted security and maturity assessments of IAM environments, identifying risks and proposing improvements.',
-      'Took part in decentralized identity pilots and resolved CIAM and PAM incidents.',
+      'Designed IAM strategies and integrated applications and APIs using OAuth 2.0, OIDC, SAML and SCIM.',
+      'Automated the identity lifecycle with JML flows and provisioning policies.',
+      'Developed custom scripts and nodes for Ping Identity, and identity governance processes in Saviynt.',
+      'Conducted security and maturity assessments of IAM environments.',
+      'Participated in Decentralized Identity pilot projects.',
     ],
   },
   {
@@ -51,8 +42,8 @@ export const jobs: Job[] = [
     start: '2023-01',
     end: '2023-11',
     points: [
-      'Contributed to Ping Identity (formerly ForgeRock) access management projects, both SaaS and self-managed.',
-      'Implemented a Windows Hello rollout, Conditional Access policies and application integrations in Microsoft Entra ID.',
+      'Worked on access management projects with Ping Identity.',
+      'Implemented Windows Hello and Conditional Access policies in Microsoft Entra ID.',
     ],
   },
   {
@@ -62,10 +53,10 @@ export const jobs: Job[] = [
     start: '2022-09',
     end: '2023-01',
     points: [
-      'Designed and implemented authentication and authorization solutions for enterprise and banking environments.',
-      'Developed custom authentication nodes and scripts in Java, Groovy and JavaScript for the ForgeRock platform.',
-      'Delivered a just-in-time (JIT) user migration built into the ForgeRock login flow.',
-      'Secured APIs and microservices using OAuth 2.0 and OIDC, aligned with Zero Trust principles.',
+      'Designed and implemented authentication and authorization solutions for enterprise environments.',
+      'Developed custom nodes and scripts in Java, Groovy and JavaScript for the ForgeRock platform.',
+      'Worked on user migration to the ForgeRock platform.',
+      'Secured APIs and microservices using OAuth 2.0 and OIDC.',
     ],
   },
   {
@@ -75,9 +66,8 @@ export const jobs: Job[] = [
     start: '2021-06',
     end: '2022-09',
     points: [
-      'Integrated applications with the self-managed ForgeRock platform (AM, IDM and DS) for authentication and single sign-on.',
-      'Implemented authorization policies and developed authentication nodes.',
-      'Provided technical support for the platform.',
+      'Integrated applications with the ForgeRock platform (AM, IDM and DS).',
+      'Developed authentication nodes, implemented authorization policies and supported the platform.',
     ],
   },
   {
@@ -86,7 +76,15 @@ export const jobs: Job[] = [
     role: 'Security Contractor',
     start: '2021-01',
     end: '2021-06',
-    points: ['Internship supporting ForgeRock implementations based on identity and access management standards.'],
+    points: ['Internship in Identity & Access Management with the ForgeRock platform.'],
+  },
+  {
+    company: 'Eject Computer Solucions Informàtiques',
+    place: 'Esparreguera',
+    role: 'IT Technician (internship)',
+    start: '2019-03',
+    end: '2019-06',
+    points: ['Provided hardware support, server and network configuration, and technical consulting.'],
   },
 ];
 
@@ -164,16 +162,18 @@ export const certifications: { name: string; issuer: string; logo?: string }[] =
   { name: 'First Certified in Ethical Hacking', issuer: 'Comunix' },
 ];
 
-export const education: { title: string; school: string; years: string }[] = [
+export const education: { title: string; school: string; years: string; grade?: string }[] = [
   {
     title: 'Higher education certificate in cross-platform application development (EQF 5)',
     school: 'Institut Pedralbes, Barcelona',
     years: '2019 – 2021',
+    grade: '10',
   },
   {
     title: 'Vocational certificate in microcomputer systems and networks',
     school: 'ILERNA Online',
     years: '2017 – 2019',
+    grade: '8.82',
   },
 ];
 
