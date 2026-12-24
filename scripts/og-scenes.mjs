@@ -15,6 +15,14 @@ const ridges = () => {
   return o;
 };
 const check = (x, y, k, c, w) => `<path d="M${x - k} ${y + k * 0.05}l${k * 0.68} ${k * 0.68}l${k * 1.3} ${-k * 1.4}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const cross = (x, y, k, c, w) => `<path d="M${x - k} ${y - k}l${2 * k} ${2 * k}m0 ${-2 * k}l${-2 * k} ${2 * k}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+const receipt = (w, h, fill) => {
+  const teeth = Array.from({ length: 8 }, () => `l${-w / 16} 22l${-w / 16} -22`).join('');
+  return `<path d="M${-w / 2} ${-h / 2}H${w / 2}V${h / 2}${teeth}z" fill="${fill}"/>`;
+};
+const bars = (rows, c, h = 18) => rows.map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${c}"/>`).join('');
+const text = (x, y, size, c, value, extra = '') => `<text x="${x}" y="${y}" font-family="Display" font-weight="750" font-size="${size}" fill="${c}" letter-spacing="-1" ${extra}>${value}</text>`;
+const code = (x, y, size, c, value, extra = '') => `<text x="${x}" y="${y}" font-family="Mono" font-weight="650" font-size="${size}" fill="${c}" ${extra}>${value}</text>`;
 
 export const scenes = {
   'tools-journey': ['#ff6a4b', () => { const k = '#1d0b06'; return `
@@ -46,4 +54,63 @@ export const scenes = {
       <rect x="-300" y="58" width="600" height="116" rx="58" fill="#d91f86"/>
       <text x="-246" y="146" font-family="Display" font-weight="750" font-size="88" fill="#fff" letter-spacing="-2">18+</text>
       <circle cx="238" cy="116" r="42" fill="#fff"/>${check(234, 119, 20, '#d91f86', 12)}</g>`; }],
+  'tools-dpop': ['#1f5eff', () => { const k = '#071638'; return `<g transform="translate(37 12) scale(.92) rotate(-8 600 315)">
+    <g fill="none" stroke="${k}" stroke-width="22"><rect x="404" y="282" width="112" height="66" rx="33"/><rect x="560" y="282" width="112" height="66" rx="33"/></g>
+    <g stroke="${k}" stroke-width="24" stroke-linecap="round"><path d="M496 315h84M652 315h60"/></g>
+    <circle cx="236" cy="315" r="190" fill="#fff"/><circle cx="236" cy="315" r="154" fill="none" stroke="#1f5eff" stroke-width="10" stroke-dasharray="2 22" stroke-linecap="round"/>
+    ${text(236, 358, 124, k, 'JWT', 'text-anchor="middle"')}
+    <circle cx="800" cy="315" r="96" fill="none" stroke="#ffd23f" stroke-width="50"/><path d="M910 290h270v128h-54v-62h-40v44h-52v-60H910z" fill="#ffd23f" stroke="#ffd23f" stroke-width="8" stroke-linejoin="round"/></g>`; }],
+  'tools-rar': ['#ffb91f', () => { const k = '#1d1300'; return `
+    <g transform="translate(850 318) rotate(9)">${receipt(400, 480, k)}${text(0, -122, 74, '#ffb91f', '450.00 €', 'text-anchor="middle"')}<path d="M-166-148H166" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+      ${bars([[-140, -50, 280], [-140, -10, 190]], '#6b5316')}<circle cx="40" cy="126" r="66" fill="#fff"/>${cross(40, 126, 24, k, 18)}</g>
+    <g transform="translate(400 312) rotate(-6)">${receipt(470, 540, '#fff')}${text(0, -132, 116, k, '45.00 €', 'text-anchor="middle"')}
+      ${bars([[-180, -66, 360], [-180, -22, 270], [-180, 22, 320]], k)}<circle cx="0" cy="150" r="78" fill="${k}"/>${check(-6, 154, 34, '#ffb91f', 20)}</g>`; }],
+  'tools-opa': ['#0c7a4d', () => { const k = '#052a1a'; return `
+    <rect y="548" width="1200" height="82" fill="${k}"/><path d="M40 590h1140" stroke="#0c7a4d" stroke-width="10" stroke-dasharray="60 44"/>
+    <g transform="translate(212 300) rotate(-30)"><rect x="-120" y="-36" width="1240" height="72" rx="14" fill="#fff"/><g fill="#ff5a36">${[60, 220, 380, 540, 700].map((x) => `<path d="M${x}-36h76l-34 72h-76z"/>`).join('')}</g></g>
+    <rect x="134" y="226" width="156" height="324" rx="26" fill="${k}"/><circle cx="212" cy="306" r="50" fill="#5df2a8"/>${check(208, 310, 22, k, 14)}${bars([[172, 400, 80], [172, 436, 80], [172, 472, 50]], '#0c7a4d')}
+    <path d="M590 550V470c0-80 56-124 140-124s140 44 140 124v80z" fill="#fff"/><circle cx="730" cy="270" r="74" fill="#ffd9a8" stroke="#0c7a4d" stroke-width="12"/>
+    <g transform="translate(946 408) rotate(8)">${receipt(170, 210, '#ffd23f')}${text(0, 6, 104, k, '€', 'text-anchor="middle"')}${bars([[-52, 40, 104]], k, 14)}</g>
+    <circle cx="872" cy="440" r="30" fill="#ffd9a8" stroke="#0c7a4d" stroke-width="10"/>`; }],
+  'tools-debugger': ['#f3efe6', () => { const k = '#15131a'; const c = ['#e0245e', '#7a2ff2', '#0787b8'];
+    const rows = [['eyJhbGciOiJFUzI1NiIsInR', 0], ['5cCI6IkpXVCJ9.eyJzdWIiO', 0], ['iJsYXVyYSIsImF1ZCI6ImFw', 1], ['cCIsImV4cCI6MTc5ODEyNjA', 1], ['2Nn0.SflKxwRJSMeKKF2QT4', 1], ['fwpMeJf36POk6yJV_adQssw', 2]];
+    return `${rows.map(([t, n], i) => { const [a, b] = t.split('.'); return code(-14, 88 + i * 104, 88, c[n], b === undefined ? a : `${a}<tspan fill="${k}">.</tspan><tspan fill="${c[n + 1]}">${b}</tspan>`); }).join('')}
+    <path d="M826 440L1010 610" stroke="${k}" stroke-width="62" stroke-linecap="round"/><circle cx="670" cy="296" r="226" fill="#fff" stroke="${k}" stroke-width="28"/>
+    ${text(670, 278, 118, k, 'Laura', 'text-anchor="middle"')}<rect x="546" y="326" width="248" height="82" rx="41" fill="#7a2ff2"/>${text(642, 384, 52, '#fff', 'valid', 'text-anchor="middle"')}${check(742, 370, 16, '#fff', 10)}`; }],
+  'tools-metadata': ['#d9c2ff', () => { const k = '#1b0b38'; const v = '#7a2ff2'; return `
+    <g transform="translate(420 312) rotate(-6)"><rect x="-330" y="-222" width="660" height="444" rx="18" fill="#fff"/><rect x="-300" y="-192" width="600" height="384" rx="8" fill="none" stroke="${v}" stroke-width="8"/>
+      ${bars([[-190, -134, 380]], k, 40)}${bars([[-230, -56, 460], [-230, -16, 460], [-230, 24, 330]], '#c9b4ee')}
+      <path d="M-196 96l-34 118 52-26 52 26-34-118z" fill="${k}"/><circle cx="-178" cy="96" r="64" fill="${v}"/>${check(-182, 99, 26, '#fff', 15)}${bars([[20, 128, 220]], k, 10)}</g>
+    <g transform="translate(900 346) rotate(8)"><rect x="-190" y="-200" width="380" height="400" rx="30" fill="${k}"/><path d="M-166-96H166V152a24 24 0 0 1-24 24H-142a24 24 0 0 1-24-24z" fill="#fff"/><g stroke="#fff" stroke-width="20" stroke-linecap="round"><path d="M-90-228v62M90-228v62"/></g>
+      ${Array.from({ length: 14 }, (_, i) => { const x = -120 + (i % 5) * 60; const y = -46 + Math.floor(i / 5) * 72; return i === 13 ? `<circle cx="${x}" cy="${y}" r="42" fill="#ff5a36"/><path d="M${x} ${y - 20}v20" stroke="#fff" stroke-width="12" stroke-linecap="round"/><circle cx="${x}" cy="${y + 20}" r="7" fill="#fff"/>` : `<rect x="${x - 17}" y="${y - 17}" width="34" height="34" rx="8" fill="#d9c2ff"/>`; }).join('')}</g>`; }],
+  'tools-oauth-flow': ['#19c2b2', () => { const k = '#02201d'; return `
+    <rect x="576" y="26" width="48" height="640" rx="24" fill="${k}"/>
+    <path d="M520 74h470l80 72-80 72H520a16 16 0 0 1-16-16V90a16 16 0 0 1 16-16z" fill="#fff"/><path d="M680 246H210l-80 72 80 72h470a16 16 0 0 0 16-16V262a16 16 0 0 0-16-16z" fill="#ffe14d"/><path d="M520 418h400l80 72-80 72H520a16 16 0 0 1-16-16V434a16 16 0 0 1 16-16z" fill="#ff6a4b"/>
+    <g fill="${k}"><rect x="560" y="102" width="124" height="88" rx="12"/><rect x="600" y="444" width="112" height="40" rx="8"/><rect x="600" y="496" width="112" height="40" rx="8"/><rect x="268" y="264" width="62" height="108" rx="12"/></g>
+    <g fill="#fff"><circle cx="578" cy="118" r="5"/><circle cx="594" cy="118" r="5"/><circle cx="610" cy="118" r="5"/><rect x="572" y="132" width="100" height="46" rx="5"/></g><rect x="277" y="280" width="44" height="70" rx="4" fill="#ffe14d"/><g fill="#ff6a4b"><circle cx="620" cy="464" r="7"/><circle cx="620" cy="516" r="7"/></g>
+    ${bars([[720, 122, 220], [720, 154, 150], [366, 296, 260], [366, 328, 170], [746, 466, 150], [746, 498, 100]], k)}`; }],
+  'tools-okta-expression': ['#2b2f9e', () => { const a = '#ffd23f'; const b = '#8fe3ff'; const k = '#10124a'; return `
+    <rect x="96" y="58" width="390" height="164" rx="34" fill="${a}"/>${text(291, 180, 116, k, 'Ana', 'text-anchor="middle"')}
+    <rect x="598" y="58" width="506" height="164" rx="34" fill="${b}"/>${text(851, 180, 116, k, 'García', 'text-anchor="middle"')}
+    <path d="M542 108v64M510 140h64" stroke="#fff" stroke-width="18" stroke-linecap="round"/>
+    <g fill="none" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><path d="M291 246c0 70-41 60-41 136m-34-34l34 34 34-34" stroke="${a}"/><path d="M851 246c0 70-26 60-26 136m-34-34l34 34 34-34" stroke="${b}"/></g>
+    ${code(100, 540, 167, a, `ana<tspan fill="#fff">.</tspan><tspan fill="${b}">garcia</tspan>`)}`; }],
+  'tools-am-script-migration': ['#ff9db5', () => { const k = '#2b0512'; const c = ['#fff', '#d4144f', k, '#ffe14d']; const from = [150, 240, 330, 420]; const to = [330, 150, 420, 240]; const w = [240, 180, 260, 150]; return `
+    <rect x="64" y="66" width="420" height="498" rx="30" fill="none" stroke="${k}" stroke-width="14" stroke-dasharray="34 26" stroke-linecap="round"/><rect x="716" y="66" width="420" height="498" rx="30" fill="${k}"/>
+    ${from.map((y, i) => { const n = i === 2 ? '#ff9db5' : c[i]; return `<path d="M${444 - w[i]} ${y}H444" stroke="${c[i]}" stroke-width="30" stroke-linecap="round"/><path d="M444 ${y}C600 ${y} 600 ${to[i]} 716 ${to[i]}" fill="none" stroke="${c[i]}" stroke-width="12"/><path d="M716 ${to[i]}H756" stroke="${n}" stroke-width="12"/><path d="M770 ${to[i]}h${w[i] + 40}" stroke="${n}" stroke-width="30" stroke-linecap="round"/>`; }).join('')}
+    <path d="M124 500h150M770 500h230" stroke="#ff9db5" stroke-width="30" stroke-linecap="round" opacity=".6"/><path d="M124 500h150" stroke="${k}" stroke-width="30" stroke-linecap="round" opacity=".35"/>`; }],
+  'tools-am-token-scripts': ['#7d1538', () => { const k = '#7d1538'; const y = '#ffcf5c'; return `
+    <circle cx="420" cy="322" r="276" fill="${y}"/><circle cx="420" cy="322" r="236" fill="none" stroke="${k}" stroke-width="10" stroke-dasharray="2 22" stroke-linecap="round"/>
+    ${code(188, 420, 290, k, '{')}${bars([[356, 212, 230], [356, 280, 160]], k, 34)}<path d="M373 365h118" stroke="#fff" stroke-width="34" stroke-linecap="round"/>
+    <g transform="translate(514 368) rotate(-30)"><path d="M0 0L104-50V50z" fill="#ffe9c4"/><path d="M0 0L38-18V18z" fill="#2b0512"/><rect x="104" y="-50" width="470" height="100" fill="#ff6a8e"/><rect x="104" y="-17" width="470" height="34" fill="#ff9db5"/><rect x="574" y="-50" width="44" height="100" fill="#fff"/><path d="M618-50h40a30 30 0 0 1 30 30v40a30 30 0 0 1-30 30h-40z" fill="#2b0512"/></g>`; }],
+  'tools-saviynt-username': ['#8fd0ff', () => { const k = '#04192b'; const badge = (x, r, name, ok) => `<g transform="translate(${x} ${ok ? 338 : 326}) rotate(${r})"><path d="M-26-460L0-176L26-460" fill="none" stroke="${ok ? '#ff5a36' : '#4f97cc'}" stroke-width="26"/>
+      <rect x="-166" y="-206" width="332" height="436" rx="30" fill="${ok ? '#fff' : '#d3ecff'}" stroke="${k}" stroke-width="12"/><rect x="-44" y="-180" width="88" height="20" rx="10" fill="${k}"/>
+      <circle cy="-66" r="48" fill="${ok ? '#ff5a36' : '#8fd0ff'}"/><path d="M-88 84c0-60 36-90 88-90s88 30 88 90z" fill="${ok ? '#ff5a36' : '#8fd0ff'}"/>
+      <rect x="-136" y="116" width="272" height="78" rx="16" fill="${ok ? k : 'none'}" ${ok ? '' : `stroke="${k}" stroke-width="8"`}/>${code(0, 170, 46, ok ? '#fff' : k, name, 'text-anchor="middle"')}${ok ? '' : `<path d="M-116 156H116" stroke="#ff5a36" stroke-width="12" stroke-linecap="round"/>`}
+      ${ok ? `<circle cx="150" cy="-186" r="56" fill="${k}"/>${check(146, -183, 24, '#fff', 14)}` : ''}</g>`;
+    return badge(206, -4, 'agarcia', false) + badge(594, 2, 'agarcia1', false) + badge(976, -2, 'agarcia2', true); }],
+  'tools-scim-lifecycle': ['#c2410c', () => { const k = '#2d0d00'; const body = 'M-150 330V214c0-92 60-144 150-144s150 52 150 144v116z'; const badge = (d) => `<circle cx="112" cy="-106" r="62" fill="${k}"/><path d="${d}" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>`; return `
+    <g transform="translate(214 312)"><circle cy="-44" r="88" fill="#fff"/><path d="${body}" fill="#fff"/>${badge('M112-136v60M82-106h60')}</g>
+    <g transform="translate(600 312)"><circle cy="-44" r="88" fill="#ffc94d"/><path d="${body}" fill="#ffc94d"/><path d="M0 70c-90 0-150 52-150 144v116H0z" fill="#fff"/><path d="M0-132a88 88 0 0 0 0 176z" fill="#fff"/>${badge('M82-120h58m-18-18l18 18-18 18M142-88H84m18-18l-18 18 18 18')}</g>
+    <g transform="translate(986 312)" ><g fill="none" stroke="#fff" stroke-width="12" stroke-dasharray="26 22" stroke-linecap="round" opacity=".75"><circle cy="-44" r="84"/><path d="${body}"/></g>${badge('M82-106h60')}</g>`; }],
 };

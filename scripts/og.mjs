@@ -1,7 +1,6 @@
 import { mkdir, readFile, readdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { chromium } from 'playwright-core';
-import { looks } from './og-art.mjs';
 import { scenes } from './og-scenes.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -40,7 +39,12 @@ const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
 const imageName = (path) => (path.replace(/^\/|\/$/g, '').replace(/\//g, '-') || 'home') + '.png';
 
 const photo = `data:image/jpeg;base64,${(await readFile(join(ROOT, 'src', 'assets', 'profile.jpeg'))).toString('base64')}`;
-const brand = { bg: '#07090f', ink: '#eef0f7' };
+const bg = '#07090f';
+const ink = '#eef0f7';
+const tiles = Object.values(scenes)
+  .slice(0, 12)
+  .map(([fill], i) => `<rect x="${(i % 3) * 150}" y="${Math.floor(i / 3) * 112}" width="136" height="98" rx="18" fill="${fill}"/>`)
+  .join('');
 
 const faces = `@font-face { font-family: Display; src: url(${fonts.display}); font-weight: 200 800; }
 @font-face { font-family: Display; src: url(${fonts.displayExt}); font-weight: 200 800; unicode-range: U+0100-024F; }
@@ -55,7 +59,6 @@ function scene([bg, art]) {
 
 function card({ title, name, home }) {
   if (scenes[name]) return scene(scenes[name]);
-  const { bg, ink, art } = looks[name] ?? brand;
   const longest = Math.max(...title.split(' ').map((word) => word.length));
   const size = Math.min(home ? 124 : 104, Math.floor(1080 / longest), title.length > 26 ? 88 : 104 + (home ? 20 : 0));
   return `<!doctype html>
@@ -85,7 +88,7 @@ h1 + p { margin-top: 26px; font-size: 36px; line-height: 1.3; opacity: .8; }
     ${home ? '<p>Identity and access management (IAM) architect</p>' : ''}
   </div>
 </div>
-${art ? `<svg class="art" viewBox="0 0 440 440">${art}</svg>` : `<img class="photo" src="${photo}" alt="">`}
+${name === 'projects' ? `<svg class="art" viewBox="0 0 440 440">${tiles}</svg>` : `<img class="photo" src="${photo}" alt="">`}
 </body></html>`;
 }
 
