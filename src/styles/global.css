@@ -3937,3 +3937,88 @@ h3.rx-payload {
     padding: 0.1rem 0.4rem;
   }
 }
+
+/* Token exchange for AI agents */
+.te > h2 {
+  font-size: 1.25rem;
+  margin: 2rem 0 0.9rem;
+}
+.te-chain {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 60rem) {
+  .te-chain {
+    grid-template-columns: 0.7fr repeat(3, 1fr);
+  }
+}
+.te-party {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+@media (min-width: 60rem) {
+  .te-party + .te-party::before {
+    content: '→';
+    position: absolute;
+    left: -0.95rem;
+    top: 1.1rem;
+    color: var(--muted);
+  }
+}
+.te-party h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.te-role {
+  margin: 0;
+  color: var(--muted);
+  font: 0.8rem var(--mono);
+}
+.te-party .sc-label {
+  margin: 0.4rem 0 0;
+}
+.te-claims {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+}
+.te-claims div {
+  display: grid;
+  gap: 0.05rem;
+}
+.te-claims dt {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.te-claims dd {
+  margin: 0;
+  font: 0.82rem var(--mono);
+  overflow-wrap: anywhere;
+}
+.te-claims [data-claim='act'] dd,
+.te-claims [data-claim='may_act'] dd {
+  color: var(--accent-2);
+}
+.te-audit {
+  margin: 0;
+}
+.te-tries {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 60rem) {
+  .te-tries {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    align-items: start;
+  }
+}

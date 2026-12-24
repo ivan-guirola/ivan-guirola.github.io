@@ -1,0 +1,282 @@
+---
+import Base from '../layouts/Base.astro';
+import ProjectNav from '../components/ProjectNav.astro';
+import { routes } from '../data/nav';
+
+const t = {
+  title: 'Token exchange for AI agents',
+  description:
+    'An AI assistant hands a booking to another agent, which calls an airline API. Each hop exchanges the token for a narrower one with OAuth 2.0 Token Exchange (RFC 8693), with or without a record of who acts for whom.',
+  lead: 'Laura asks her AI assistant to book a flight. The assistant hands the job to a booking agent, which calls the airline. At each hop the agent exchanges the token it holds for a narrower one (RFC 8693): same user, a new audience, fewer scopes and, with delegation, a record of who is acting for whom.',
+  back: 'All projects',
+  modeLabel: 'How the tokens are exchanged',
+  modes: { delegation: 'Delegation (act and may_act)', impersonation: 'Impersonation (no act)' },
+  chain: 'The chain',
+  audit: 'What the airline’s audit log says',
+  tries: 'What could go wrong',
+  travelled: 'What travelled',
+  compareTitle: 'Delegation or impersonation',
+  compare: {
+    head: ['', 'Delegation', 'Impersonation'],
+    rows: [
+      ['What the token says', 'Laura, and the chain of agents acting for her (act)', 'Laura only'],
+      ['Who may exchange it', 'Only the agent named in may_act', 'Any registered client that holds it'],
+      ['What the API can decide on', 'The user and the agent calling it', 'The user only'],
+      ['What the audit log shows', 'Which agent did what, for whom', 'That Laura did everything'],
+    ],
+  },
+  notes: [
+    'RFC 8693 asks resource servers to base access decisions only on the outermost act claim: the nested ones say who came before, for the record. The limit of two agents per chain is a policy of this server, not of the standard.',
+    'In delegation the agent proves who it is with an actor token, here a signed client assertion. The tokens are short-lived and their scopes only shrink: the server maps each incoming scope to the one the next audience needs and refuses anything else.',
+  ],
+  client: {
+    parties: {
+      user: ['Laura', 'Signs in to the assistant'],
+      assistant: ['AI assistant', 'agent:assistant'],
+      booking: ['Booking agent', 'agent:booking'],
+      airline: ['Airline API', 'Books the flight'],
+    },
+    tokenFor: 'Token it holds',
+    fullToken: 'Full token',
+    claims: { sub: 'For', aud: 'Audience', scope: 'Scopes', act: 'Acting', may_act: 'May exchange it' },
+    nobody: '—',
+    attempts: {
+      otherApi: 'The booking agent uses its airline token on the expenses API',
+      widerScope: 'The booking agent asks for flights and expenses',
+      rogue: 'A notes plugin steals the booking agent’s token and exchanges it',
+    },
+    accepted: 'Accepted.',
+    rejected: 'Rejected.',
+    verdicts: {
+      otherApi: { false: 'The token was minted for the airline, with the airline’s scope, and the expenses API refuses it.' },
+      widerScope: { false: 'Scopes only shrink: Laura’s token never allowed expenses, so the server refuses to add them.' },
+      rogue: {
+        false: 'The token names agent:booking in may_act, so the server will not exchange it for anyone else.',
+        true: 'Nothing in the token says who may exchange it. Any registered client that gets hold of it walks away with a token to book flights as Laura.',
+      },
+    },
+    fields: {
+      signature: 'Signed by the server',
+      expiry: 'Not expired',
+      client: 'Registered client',
+      mayAct: 'Allowed to act (may_act)',
+      audience: 'Audience',
+      scope: 'Scope',
+      depth: 'Agents in the chain',
+      actor: 'Agent calling (act.sub)',
+    },
+    head: ['', 'Expected', 'In the request'],
+    labels: { signIn: 'Laura signs in to the assistant', exchange: 'exchanges the token', api: 'calls the API' },
+    request: 'Request',
+    response: 'Response',
+    statuses: { 200: 'OK', 201: 'Created', 400: 'Bad Request', 403: 'Forbidden' },
+  },
+};
+---
+
+<Base page="projects" title={t.title} description={t.description}>
+  <header class="page-head">
+    <p><a href={routes.projects}>{t.back}</a></p>
+    <h1>{t.title}</h1>
+    <p>{t.lead}</p>
+  </header>
+
+  <div class="rx te">
+    <div class="rx-controls">
+      <div>
+        <p class="sc-label" id="te-mode">{t.modeLabel}</p>
+        <div class="filter" role="group" aria-labelledby="te-mode">
+          <button type="button" data-mode="delegation" aria-pressed="true">{t.modes.delegation}</button>
+          <button type="button" data-mode="impersonation" aria-pressed="false">{t.modes.impersonation}</button>
+        </div>
+      </div>
+    </div>
+
+    <h2>{t.chain}</h2>
+    <ol class="te-chain" data-te="chain"></ol>
+
+    <h2>{t.audit}</h2>
+    <pre class="te-audit" data-te="audit"></pre>
+
+    <h2>{t.tries}</h2>
+    <div class="te-tries">
+      <div class="rx-tries" data-te="attempts"></div>
+      <div class="rx-result" data-te="result" aria-live="polite" hidden></div>
+    </div>
+
+    <section class="rx-wire">
+      <h2>{t.travelled}</h2>
+      <ol class="sc-calls" data-te="calls"></ol>
+    </section>
+
+    <h2>{t.compareTitle}</h2>
+    <div class="ra-table">
+      <table>
+        <thead>
+          <tr>{t.compare.head.map((cell) => <th scope="col">{cell}</th>)}</tr>
+        </thead>
+        <tbody>
+          {
+            t.compare.rows.map(([label, ...cells]) => (
+              <tr>
+                <th scope="row">{label}</th>
+                {cells.map((cell) => (
+                  <td>{cell}</td>
+                ))}
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    {t.notes.map((note) => <p class="fine rx-note">{note}</p>)}
+  </div>
+
+  <script type="application/json" id="te-text" set:html={JSON.stringify(t.client)} />
+  <ProjectNav current="token-exchange" />
+</Base>
+
+<script>
+  import { decodeJwt } from '../lib/jose';
+  import { actors, startExchange, type AttemptId, type Call, type ExchangeSession, type Mode, type Result } from '../lib/exchange/exchange';
+
+  const text = JSON.parse(document.getElementById('te-text')!.textContent!);
+  const el = (name: string) => document.querySelector<HTMLElement>(`[data-te="${name}"]`)!;
+  const make = <K extends keyof HTMLElementTagNameMap>(tag: K, content?: string, className?: string) => {
+    const node = document.createElement(tag);
+    if (content !== undefined) node.textContent = content;
+    if (className) node.className = className;
+    return node;
+  };
+  const modeButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-mode]')];
+  let mode: Mode = 'delegation';
+  let session: ExchangeSession | undefined;
+
+  function claimList(token: string) {
+    const payload = decodeJwt(token).payload;
+    const list = make('dl', undefined, 'te-claims');
+    for (const key of ['sub', 'aud', 'scope', 'act', 'may_act'] as const) {
+      const value = key === 'act' ? actors(payload.act).join(' ← ') : key === 'may_act' ? payload.may_act?.sub : payload[key];
+      const row = make('div');
+      row.dataset.claim = key;
+      row.append(make('dt', text.claims[key]), make('dd', value || text.nobody));
+      list.append(row);
+    }
+    const details = make('details', undefined, 'tech');
+    details.append(make('summary', text.fullToken), make('pre', JSON.stringify(payload, null, 2)));
+    return [list, details];
+  }
+
+  function renderChain() {
+    const parties: [string, string | undefined][] = [
+      ['user', undefined],
+      ['assistant', session!.tokens[0]],
+      ['booking', session!.tokens[1]],
+      ['airline', session!.tokens[2]],
+    ];
+    el('chain').replaceChildren(
+      ...parties.map(([key, token]) => {
+        const item = make('li', undefined, 'te-party');
+        const [name, role] = text.parties[key];
+        item.append(make('h3', name), make('p', role, 'te-role'));
+        if (token) item.append(make('p', text.tokenFor, 'sc-label'), ...claimList(token));
+        return item;
+      }),
+    );
+    el('audit').textContent = session!.audit.map((line) => `booked MAD → LIS for ${line}`).join('\n');
+  }
+
+  function callItem(call: Call) {
+    const item = make('li', undefined, 'sc-call');
+    item.dataset.method = call.method;
+    const url = new URL(call.url);
+    const line = make('p', undefined, 'sc-line');
+    line.append(
+      make('span', call.method, 'sc-method'),
+      make('code', `${url.host}${url.pathname}`, 'sc-path'),
+      make('span', `${call.status} ${text.statuses[call.status] ?? ''}`.trim(), 'sc-status'),
+    );
+    const what = call.label === 'signIn' ? text.labels.signIn : `${call.by} ${text.labels[call.label]}`;
+    const request = [`${call.method} ${url.pathname} HTTP/1.1`, `Host: ${url.host}`];
+    for (const [key, value] of Object.entries(call.headers ?? {})) request.push(`${key}: ${value}`);
+    if (call.form) request.push('', Object.entries(call.form).map(([key, value]) => `${key}=${value}`).join('\n&'));
+    if (call.body) request.push('', JSON.stringify(call.body, null, 2));
+    const details = make('details', undefined, 'tech');
+    details.append(
+      make('summary', `${text.request} / ${text.response}`),
+      make('h3', text.request),
+      make('pre', request.join('\n')),
+      make('h3', text.response),
+      make('pre', `HTTP/1.1 ${call.status}\n\n${JSON.stringify(call.response, null, 2)}`),
+    );
+    item.append(line, make('p', what, 'sc-step'), details);
+    return item;
+  }
+
+  function renderCalls() {
+    el('calls').replaceChildren(...session!.calls.map(callItem));
+  }
+
+  function renderResult(id: AttemptId, result: Result) {
+    const verdict = make('p', `${result.accepted ? text.accepted : text.rejected} ${text.verdicts[id][String(result.accepted)] ?? ''}`.trim(), 'rx-verdict');
+    verdict.dataset.accepted = String(result.accepted);
+    verdict.dataset.mode = result.accepted ? 'scope' : 'rar';
+    const table = make('table', undefined, 'rx-checks');
+    const head = make('tr');
+    for (const cell of text.head) head.append(make('th', cell));
+    table.append(head);
+    for (const check of result.checks) {
+      const row = make('tr');
+      row.dataset.ok = String(check.ok);
+      const name = make('th', text.fields[check.field]);
+      name.scope = 'row';
+      const expected = make('td', check.expected.replace(/https:\/\//g, ''));
+      expected.dataset.label = text.head[1];
+      const actual = make('td', check.actual.replace(/https:\/\//g, ''));
+      actual.dataset.label = text.head[2];
+      row.append(name, expected, actual);
+      table.append(row);
+    }
+    const wrap = make('div', undefined, 'rx-table');
+    wrap.append(table);
+    el('result').replaceChildren(make('p', text.attempts[id], 'rx-tried'), verdict, wrap);
+    el('result').hidden = false;
+  }
+
+  function renderAttempts() {
+    el('attempts').replaceChildren(
+      ...(Object.keys(text.attempts) as AttemptId[]).map((id) => {
+        const button = make('button', text.attempts[id], 'rx-try');
+        button.type = 'button';
+        button.dataset.attempt = id;
+        button.addEventListener('click', async () => {
+          if (!session) return;
+          const result = await session.attempt(id);
+          for (const other of el('attempts').querySelectorAll('button')) other.removeAttribute('data-picked');
+          button.dataset.picked = result.accepted ? 'warn' : 'true';
+          renderResult(id, result);
+          renderCalls();
+        });
+        return button;
+      }),
+    );
+  }
+
+  async function load() {
+    session = await startExchange(mode);
+    await session.run();
+    for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+    el('result').hidden = true;
+    renderChain();
+    renderAttempts();
+    renderCalls();
+  }
+
+  for (const button of modeButtons) {
+    button.addEventListener('click', () => {
+      mode = button.dataset.mode as Mode;
+      void load();
+    });
+  }
+  void load();
+</script>

@@ -25,6 +25,10 @@ const text = (x, y, size, c, value, extra = '') => `<text x="${x}" y="${y}" font
 const code = (x, y, size, c, value, extra = '') => `<text x="${x}" y="${y}" font-family="Mono" font-weight="650" font-size="${size}" fill="${c}" ${extra}>${value}</text>`;
 
 export const scenes = {
+  'tools-token-exchange': ['#14b8a6', () => { const k = '#032622'; const card = (x, w, label, fill) => `<g transform="translate(${x} 250)"><rect width="${w}" height="190" rx="20" fill="${fill}"/>${code(28, 62, 30, k, label)}${bars([[28, 100, w * 0.6], [28, 134, w * 0.4]], k, 14)}</g>`; return `
+    ${card(50, 300, 'sub: laura', '#fff')}${card(420, 340, 'act: assistant', '#ccfbf1')}${card(830, 320, 'act: booking', '#5eead4')}
+    <g fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><path d="M364 345h40m-18-18l18 18-18 18"/><path d="M774 345h40m-18-18l18 18-18 18"/></g>
+    ${text(50, 170, 72, k, 'RFC 8693')}`; }],
   'tools-mfa-attacks': ['#ff4f5e', () => { const k = '#2a0408'; return `
     <g transform="translate(330 318) rotate(-6)"><rect x="-150" y="-230" width="300" height="460" rx="44" fill="${k}"/><rect x="-124" y="-190" width="248" height="350" rx="16" fill="#fff"/>
       ${text(0, -110, 40, k, 'Approve', 'text-anchor="middle"')}${text(0, -64, 40, k, 'sign-in?', 'text-anchor="middle"')}
