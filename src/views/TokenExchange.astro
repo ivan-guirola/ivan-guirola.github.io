@@ -7,22 +7,34 @@ const t = {
   title: 'Token exchange for AI agents',
   description:
     'An AI assistant hands a booking to another agent, which calls an airline API. Each hop exchanges the token for a narrower one with OAuth 2.0 Token Exchange (RFC 8693), with or without a record of who acts for whom.',
-  lead: 'Laura asks her AI assistant to book a flight. The assistant hands the job to a booking agent, which calls the airline. At each hop the agent exchanges the token it holds for a narrower one (RFC 8693): same user, a new audience, fewer scopes and, with delegation, a record of who is acting for whom.',
+  lead: 'Laura asks her AI assistant to book a flight. The assistant passes the job to a booking agent, and the booking agent books it with the airline. Neither agent gets Laura’s own token: at each step the authorization server swaps it for a new one that only works at the next stop and allows less (OAuth 2.0 Token Exchange, RFC 8693).',
   back: 'All projects',
-  modeLabel: 'How the tokens are exchanged',
+  modeLabel: 'How the tokens are swapped',
   modes: { delegation: 'Delegation (act and may_act)', impersonation: 'Impersonation (no act)' },
-  chain: 'The chain',
-  audit: 'What the airline’s audit log says',
+  diagram: 'How the token travels from Laura to the airline',
+  server: { name: 'Authorization server', does: 'Swaps each token for a new one that allows less' },
+  parties: [
+    ['Laura', 'laura.martin'],
+    ['AI assistant', 'agent:assistant'],
+    ['Booking agent', 'agent:booking'],
+    ['Airline API', 'api.airline.example'],
+  ],
+  hops: [
+    ['Token 1', 'Laura signs in'],
+    ['Token 2', 'after a swap'],
+    ['Token 3', 'after a swap'],
+  ],
+  audit: 'What the airline’s log says',
   tries: 'What could go wrong',
-  travelled: 'What travelled',
+  travelled: 'Every request and response',
   compareTitle: 'Delegation or impersonation',
   compare: {
     head: ['', 'Delegation', 'Impersonation'],
     rows: [
       ['What the token says', 'Laura, and the chain of agents acting for her (act)', 'Laura only'],
-      ['Who may exchange it', 'Only the agent named in may_act', 'Any registered client that holds it'],
+      ['Who may swap it', 'Only the agent named in may_act', 'Any registered client that holds it'],
       ['What the API can decide on', 'The user and the agent calling it', 'The user only'],
-      ['What the audit log shows', 'Which agent did what, for whom', 'That Laura did everything'],
+      ['What the log shows', 'Which agent did what, for whom', 'That Laura did everything'],
     ],
   },
   notes: [
@@ -30,43 +42,66 @@ const t = {
     'In delegation the agent proves who it is with an actor token, here a signed client assertion. The tokens are short-lived and their scopes only shrink: the server maps each incoming scope to the one the next audience needs and refuses anything else.',
   ],
   client: {
-    parties: {
-      user: ['Laura', 'Signs in to the assistant'],
-      assistant: ['AI assistant', 'agent:assistant'],
-      booking: ['Booking agent', 'agent:booking'],
-      airline: ['Airline API', 'Books the flight'],
+    modeNotes: {
+      delegation: 'Each token also says which agent is acting for Laura and which agent may swap it next.',
+      impersonation: 'The tokens only name Laura, so the airline can’t tell the agents from her.',
     },
-    tokenFor: 'Token it holds',
+    rows: { sub: 'For', aud: 'Works at', scope: 'Allows', act: 'Acting for her', may_act: 'May swap it' },
+    names: {
+      'laura.martin': 'Laura',
+      'https://assistant.example': 'AI assistant',
+      'https://booking-agent.example': 'Booking agent',
+      'https://api.airline.example': 'Airline API',
+      'agent:assistant': 'AI assistant',
+      'agent:booking': 'Booking agent',
+      'agent:notes-plugin': 'Notes plugin',
+    },
+    scopes: {
+      'trips:plan': 'plan trips',
+      'trips:book': 'book trips',
+      profile: 'read her profile',
+      'flights:book': 'book flights',
+      'expenses:submit': 'submit expenses',
+    },
+    sentBy: ', sent by ',
+    nobodyYet: 'nobody yet',
+    notRecorded: 'not recorded',
+    nobody: 'nobody',
+    anyone: 'anyone who has it',
     fullToken: 'Full token',
-    claims: { sub: 'For', aud: 'Audience', scope: 'Scopes', act: 'Acting', may_act: 'May exchange it' },
-    nobody: '—',
     attempts: {
-      otherApi: 'The booking agent uses its airline token on the expenses API',
+      otherApi: 'The booking agent uses token 3 on the expenses API',
       widerScope: 'The booking agent asks for flights and expenses',
-      rogue: 'A notes plugin steals the booking agent’s token and exchanges it',
+      rogue: 'A notes plugin steals token 2 and tries to swap it',
     },
-    accepted: 'Accepted.',
-    rejected: 'Rejected.',
+    flows: {
+      otherApi: { from: 'Booking agent', carries: 'token 3', to: 'Expenses API' },
+      widerScope: { from: 'Booking agent', carries: 'token 2, asking for flights and expenses', to: 'Authorization server' },
+      rogue: { from: 'Notes plugin', carries: 'stolen token 2', to: 'Authorization server', then: { carries: 'new token', to: 'Airline API' } },
+    },
+    refused: 'Refused',
+    getsThrough: 'Books a flight as Laura',
     verdicts: {
-      otherApi: { false: 'The token was minted for the airline, with the airline’s scope, and the expenses API refuses it.' },
-      widerScope: { false: 'Scopes only shrink: Laura’s token never allowed expenses, so the server refuses to add them.' },
+      otherApi: { false: 'Token 3 only works at the airline and only allows booking flights, so the expenses API refuses it.' },
+      widerScope: { false: 'Scopes only shrink. Laura never allowed expenses, so the server won’t add them.' },
       rogue: {
-        false: 'The token names agent:booking in may_act, so the server will not exchange it for anyone else.',
-        true: 'Nothing in the token says who may exchange it. Any registered client that gets hold of it walks away with a token to book flights as Laura.',
+        false: 'Token 2 says only the booking agent may swap it, so the server refuses anyone else.',
+        true: 'Nothing in token 2 says who may swap it. Any registered client that gets hold of it walks away with a token to book flights as Laura.',
       },
     },
+    everyCheck: 'Every check',
     fields: {
       signature: 'Signed by the server',
       expiry: 'Not expired',
       client: 'Registered client',
-      mayAct: 'Allowed to act (may_act)',
+      mayAct: 'Allowed to swap it (may_act)',
       audience: 'Audience',
       scope: 'Scope',
       depth: 'Agents in the chain',
       actor: 'Agent calling (act.sub)',
     },
     head: ['', 'Expected', 'In the request'],
-    labels: { signIn: 'Laura signs in to the assistant', exchange: 'exchanges the token', api: 'calls the API' },
+    labels: { signIn: 'Laura signs in to the assistant', exchange: 'swaps the token', api: 'calls the API' },
     request: 'Request',
     response: 'Response',
     statuses: { 200: 'OK', 201: 'Created', 400: 'Bad Request', 403: 'Forbidden' },
@@ -89,11 +124,35 @@ const t = {
           <button type="button" data-mode="delegation" aria-pressed="true">{t.modes.delegation}</button>
           <button type="button" data-mode="impersonation" aria-pressed="false">{t.modes.impersonation}</button>
         </div>
+        <p class="te-mode-note" data-te="mode-note">{t.client.modeNotes.delegation}</p>
       </div>
     </div>
 
-    <h2>{t.chain}</h2>
-    <ol class="te-chain" data-te="chain"></ol>
+    <figure class="te-diagram" aria-label={t.diagram}>
+      <div class="te-server">
+        <strong>{t.server.name}</strong>
+        <code>auth.example</code>
+        <span>{t.server.does}</span>
+      </div>
+      {
+        t.parties.map(([name, id], i) => (
+          <Fragment>
+            <div class="te-node" data-node={i}>
+              <strong>{name}</strong>
+              <code>{id}</code>
+            </div>
+            {i < t.hops.length && (
+              <div class="te-link" data-hop={i} data-swap={String(i > 0)}>
+                <p class="te-arrow">
+                  <strong>{t.hops[i][0]}</strong> <span>{t.hops[i][1]}</span>
+                </p>
+                <div class="te-slot" data-te={`ticket-${i}`} />
+              </div>
+            )}
+          </Fragment>
+        ))
+      }
+    </figure>
 
     <h2>{t.audit}</h2>
     <pre class="te-audit" data-te="audit"></pre>
@@ -104,10 +163,10 @@ const t = {
       <div class="rx-result" data-te="result" aria-live="polite" hidden></div>
     </div>
 
-    <section class="rx-wire">
-      <h2>{t.travelled}</h2>
+    <details class="te-wire">
+      <summary>{t.travelled}</summary>
       <ol class="sc-calls" data-te="calls"></ol>
-    </section>
+    </details>
 
     <h2>{t.compareTitle}</h2>
     <div class="ra-table">
@@ -148,18 +207,30 @@ const t = {
     if (className) node.className = className;
     return node;
   };
+  const name = (value: string) => text.names[value] ?? value;
   const modeButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-mode]')];
   let mode: Mode = 'delegation';
   let session: ExchangeSession | undefined;
 
-  function claimList(token: string) {
+  /** One token, in plain words, with the claim each line comes from. */
+  function ticket(token: string, hop: number) {
     const payload = decodeJwt(token).payload;
-    const list = make('dl', undefined, 'te-claims');
-    for (const key of ['sub', 'aud', 'scope', 'act', 'may_act'] as const) {
-      const value = key === 'act' ? actors(payload.act).join(' ← ') : key === 'may_act' ? payload.may_act?.sub : payload[key];
+    const acting = actors(payload.act);
+    const rows: [string, string, boolean][] = [
+      ['sub', name(payload.sub), false],
+      ['aud', name(payload.aud), false],
+      ['scope', String(payload.scope).split(' ').map((scope) => text.scopes[scope] ?? scope).join(', '), false],
+      ['act', acting.length ? acting.map(name).join(text.sentBy) : hop === 0 ? text.nobodyYet : text.notRecorded, !acting.length && hop > 0],
+      ['may_act', payload.may_act ? name(payload.may_act.sub) : mode === 'delegation' ? text.nobody : text.anyone, !payload.may_act && mode === 'impersonation'],
+    ];
+    const list = make('dl', undefined, 'te-ticket');
+    for (const [claim, value, warn] of rows) {
       const row = make('div');
-      row.dataset.claim = key;
-      row.append(make('dt', text.claims[key]), make('dd', value || text.nobody));
+      row.dataset.claim = claim;
+      if (warn) row.dataset.warn = 'true';
+      const label = make('dt', `${text.rows[claim]} `);
+      label.append(make('code', claim));
+      row.append(label, make('dd', value));
       list.append(row);
     }
     const details = make('details', undefined, 'tech');
@@ -167,22 +238,9 @@ const t = {
     return [list, details];
   }
 
-  function renderChain() {
-    const parties: [string, string | undefined][] = [
-      ['user', undefined],
-      ['assistant', session!.tokens[0]],
-      ['booking', session!.tokens[1]],
-      ['airline', session!.tokens[2]],
-    ];
-    el('chain').replaceChildren(
-      ...parties.map(([key, token]) => {
-        const item = make('li', undefined, 'te-party');
-        const [name, role] = text.parties[key];
-        item.append(make('h3', name), make('p', role, 'te-role'));
-        if (token) item.append(make('p', text.tokenFor, 'sc-label'), ...claimList(token));
-        return item;
-      }),
-    );
+  function renderDiagram() {
+    session!.tokens.forEach((token, hop) => el(`ticket-${hop}`).replaceChildren(...ticket(token, hop)));
+    el('mode-note').textContent = text.modeNotes[mode];
     el('audit').textContent = session!.audit.map((line) => `booked MAD → LIS for ${line}`).join('\n');
   }
 
@@ -217,10 +275,21 @@ const t = {
     el('calls').replaceChildren(...session!.calls.map(callItem));
   }
 
+  /** The attempt drawn as a short chain: who sends what where, and where it ends. */
+  function flow(id: AttemptId, result: Result) {
+    const steps = text.flows[id];
+    const list = make('ol', undefined, 'te-flow');
+    list.append(make('li', steps.from, 'te-flow-node'), make('li', steps.carries, 'te-flow-arrow'), make('li', steps.to, 'te-flow-node'));
+    if (result.accepted && steps.then) list.append(make('li', steps.then.carries, 'te-flow-arrow'), make('li', steps.then.to, 'te-flow-node'));
+    const end = make('li', result.accepted ? text.getsThrough : text.refused, 'te-flow-end');
+    end.dataset.accepted = String(result.accepted);
+    list.append(end);
+    return list;
+  }
+
   function renderResult(id: AttemptId, result: Result) {
-    const verdict = make('p', `${result.accepted ? text.accepted : text.rejected} ${text.verdicts[id][String(result.accepted)] ?? ''}`.trim(), 'rx-verdict');
+    const verdict = make('p', text.verdicts[id][String(result.accepted)] ?? '', 'rx-verdict');
     verdict.dataset.accepted = String(result.accepted);
-    verdict.dataset.mode = result.accepted ? 'scope' : 'rar';
     const table = make('table', undefined, 'rx-checks');
     const head = make('tr');
     for (const cell of text.head) head.append(make('th', cell));
@@ -228,18 +297,20 @@ const t = {
     for (const check of result.checks) {
       const row = make('tr');
       row.dataset.ok = String(check.ok);
-      const name = make('th', text.fields[check.field]);
-      name.scope = 'row';
+      const field = make('th', text.fields[check.field]);
+      field.scope = 'row';
       const expected = make('td', check.expected.replace(/https:\/\//g, ''));
       expected.dataset.label = text.head[1];
       const actual = make('td', check.actual.replace(/https:\/\//g, ''));
       actual.dataset.label = text.head[2];
-      row.append(name, expected, actual);
+      row.append(field, expected, actual);
       table.append(row);
     }
     const wrap = make('div', undefined, 'rx-table');
     wrap.append(table);
-    el('result').replaceChildren(make('p', text.attempts[id], 'rx-tried'), verdict, wrap);
+    const details = make('details', undefined, 'tech');
+    details.append(make('summary', text.everyCheck), wrap);
+    el('result').replaceChildren(flow(id, result), verdict, details);
     el('result').hidden = false;
   }
 
@@ -267,7 +338,7 @@ const t = {
     await session.run();
     for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     el('result').hidden = true;
-    renderChain();
+    renderDiagram();
     renderAttempts();
     renderCalls();
   }

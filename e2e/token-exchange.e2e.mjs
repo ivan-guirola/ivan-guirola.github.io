@@ -16,7 +16,7 @@ async function scenario(name, run) {
   page.on('pageerror', (error) => errors.push(error.message));
   try {
     await page.goto(BASE + PATH);
-    await page.waitForSelector(`${te('chain')} li:nth-child(4) dl`);
+    await page.waitForSelector(`${te('ticket-2')} dl`);
     await run(page);
     assert.deepEqual(errors, [], 'the page must not throw');
     results.push(`PASS  ${name}`);
@@ -34,24 +34,28 @@ const tryIt = async (page, id) => {
 };
 
 await scenario('delegation narrows each token and records the chain', async (page) => {
-  const airline = await page.innerText(`${te('chain')} li:nth-child(4)`);
-  assert.match(airline, /flights:book/);
-  assert.match(airline, /agent:booking ← agent:assistant/);
+  const last = await page.innerText(te('ticket-2'));
+  assert.match(last, /book flights/);
+  assert.match(last, /Booking agent, sent by AI assistant/);
+  assert.match(await page.innerText(te('ticket-1')), /May swap it\s*may_act\s*Booking agent/);
   assert.match(await page.innerText(te('audit')), /laura\.martin via agent:booking via agent:assistant/);
   assert.equal(await page.locator(`${te('calls')} > li`).count(), 4);
 });
 
 await scenario('delegation refuses the other API, a wider scope and a rogue plugin', async (page) => {
-  assert.match(await tryIt(page, 'otherApi'), /^Rejected/);
+  assert.match(await tryIt(page, 'otherApi'), /expenses API refuses it/);
   assert.match(await tryIt(page, 'widerScope'), /Scopes only shrink/);
-  assert.match(await tryIt(page, 'rogue'), /names agent:booking in may_act/);
+  assert.match(await tryIt(page, 'rogue'), /only the booking agent may swap it/);
+  assert.match(await page.innerText(`${te('result')} .te-flow`), /Notes plugin[\s\S]*Refused/);
 });
 
 await scenario('impersonation hides the agents and lets the rogue plugin through', async (page) => {
   await page.click('[data-mode="impersonation"]');
   await page.waitForFunction(() => !document.querySelector('[data-te="audit"]').textContent.includes('via'));
   assert.match(await page.innerText(te('audit')), /for laura\.martin$/);
-  assert.match(await tryIt(page, 'rogue'), /^Accepted\. Nothing in the token says who may exchange it/);
+  assert.match(await page.innerText(te('ticket-2')), /not recorded[\s\S]*anyone who has it/);
+  assert.match(await tryIt(page, 'rogue'), /^Nothing in token 2 says who may swap it/);
+  assert.match(await page.innerText(`${te('result')} .te-flow`), /Airline API[\s\S]*Books a flight as Laura/);
   assert.equal(await page.getAttribute('[data-attempt="rogue"]', 'data-picked'), 'warn');
 });
 
