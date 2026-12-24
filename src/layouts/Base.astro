@@ -1,4 +1,7 @@
 ---
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import '@fontsource-variable/geist';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/geist-mono';
@@ -17,7 +20,10 @@ const { page, title, description } = Astro.props;
 const abs = (path: string) => new URL(path, Astro.site).href;
 const canonical = abs(Astro.url.pathname);
 const fullTitle = title ? `${title} | ${site.shortName}` : `${site.shortName} | IAM`;
-const image = abs(`/og/${Astro.url.pathname.replace(/^\/|\/$/g, '').replace(/\//g, '-') || 'home'}.png`);
+const imagePath = `/og/${Astro.url.pathname.replace(/^\/|\/$/g, '').replace(/\//g, '-') || 'home'}.png`;
+const imageFile = join(process.cwd(), 'public', imagePath);
+const version = existsSync(imageFile) ? createHash('sha256').update(readFileSync(imageFile)).digest('hex').slice(0, 8) : '';
+const image = abs(imagePath) + (version && `?v=${version}`);
 ---
 
 <!doctype html>
