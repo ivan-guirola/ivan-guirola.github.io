@@ -42,14 +42,17 @@ await scenario('a password is not enough to add a payee: challenge, passkey, ret
   assert.match(await page.innerText(su('after')), /a passkey \(phr\)[\s\S]*just now/);
   assert.equal(await page.locator(`${su('calls')} > li`).count(), 4);
   assert.equal(await page.getAttribute('[data-policy="payee"]', 'data-current'), '');
-  const acrs = await page.innerText('.su-acrs');
-  for (const value of ['phrh', 'https://refeds.org/profile/mfa', 'http://eidas.europa.eu/LoA/high', 'urn:okta:loa:2fa:any', 'Keycloak', 'acrs claim']) assert.ok(acrs.includes(value), value);
+  const scale = await page.innerText('.su-scale');
+  for (const value of ['phrh', 'https://refeds.org/profile/', 'urn:okta:loa:', '2fa:any:ifpossible']) assert.ok(scale.includes(value), value);
+  assert.equal(await page.getAttribute('.su-chip[title="urn:okta:loa:2fa:any"]', 'data-level'), '2');
+  const own = await page.innerText('.su-own');
+  for (const value of ['http://eidas.europa.eu/LoA/', 'Keycloak', 'acrs claim']) assert.ok(own.includes(value), value);
 });
 
 await scenario('a recent passkey goes straight through', async (page) => {
   await pick(page, ['[data-acr="phr"]'], 4);
   assert.match(await page.innerText(su('verdict')), /no extra sign-in/);
-  assert.match(await page.innerText(su('after')), /keeps this token/);
+  assert.match(await page.innerText(su('after')), /keeps using this token/);
   assert.equal(await page.locator(`${su('calls')} > li`).count(), 1);
 });
 

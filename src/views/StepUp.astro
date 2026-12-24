@@ -7,7 +7,7 @@ import { ACRS, ACTIONS, AGES, POLICY } from '../lib/stepup/stepup';
 const t = {
   title: 'Step-up authentication',
   description:
-    'A bank API asks for a stronger or more recent sign-in before risky actions, with the OAuth 2.0 Step Up Authentication Challenge (RFC 9470): acr_values, max_age and a retry with a new token.',
+    'A bank API asks for a stronger or more recent sign-in before risky actions, using the OAuth 2.0 Step Up Authentication Challenge (RFC 9470).',
   lead: 'Laura signed in to her bank app earlier. Any sign-in is enough to see her balance, but sending money and adding a payee need more. When her token falls short, the bank API answers with what it needs (RFC 9470), and the app sends her back to sign in that way before trying again.',
   back: 'All projects',
   signedIn: 'How Laura signed in',
@@ -23,46 +23,51 @@ const t = {
   noLimit: 'No limit',
   travelled: 'Every request and response',
   notes: [
-    'RFC 9470 only defines the challenge: the insufficient_user_authentication error and the acr_values and max_age parameters of WWW-Authenticate. Which action needs what is up to the API.',
+    'RFC 9470 defines the challenge (the insufficient_user_authentication error, with acr_values and max_age in WWW-Authenticate) and how acr and auth_time reach the API: inside a JWT access token (RFC 9068) or in the introspection response. Which action needs what is up to the API.',
     'The API names the level even when only the age fails. Without acr_values, the server could sign Laura in again with just her password, and the new token still wouldn’t be enough.',
-    'basic and mfa are names this server picked. phr comes from the OpenID EAP ACR Values spec, for phishing-resistant sign-in. The token is a JWT access token (RFC 9068) that carries acr and auth_time; with opaque tokens the API gets them from introspection.',
-    'max_age also limits what a stolen token can do. An old token can’t add a payee, because that takes a passkey sign-in in the last 5 minutes, which the thief can’t do.',
+    'max_age also limits a stolen token. An old one can’t add a payee, because that needs a passkey sign-in in the last 5 minutes. A token stolen within those 5 minutes still works until they’re up.',
   ],
-  acrTitle: 'acr values you’ll come across',
-  acrGroups: [
+  acrTitle: 'acr values in standards and products',
+  acrPath: [
+    ['The API asks for', 'acr_values="mfa phr"'],
+    ['The app passes it on', '?acr_values=mfa+phr'],
+    ['The token says', '"acr": "mfa"'],
+  ],
+  acrPathNote: 'For a transfer the API lists both levels it accepts, in order of preference. A code is enough, so mfa goes first. The token carries the level Laura reached.',
+  scaleLabel: 'acr values on a rough scale, weakest first',
+  levels: ['No confidence', 'One factor', 'Two factors', 'Phishing-resistant', 'Phishing-resistant, in hardware'],
+  scale: [
+    { name: 'This demo', kind: 'Demo', who: 'The bank on this page', values: [[1, 'basic'], [2, 'mfa'], [3, 'phr']] },
+    { name: 'OpenID Connect Core 1.0', kind: 'Standard', who: 'OpenID Foundation', values: [[0, '0']] },
+    { name: 'OpenID EAP ACR Values 1.0', kind: 'Standard', who: 'OpenID Foundation', values: [[3, 'phr'], [4, 'phrh']] },
     {
-      name: 'On this page',
-      items: [
-        ['basic', 'This demo', 'Password only. A name this server picked.'],
-        ['mfa', 'This demo', 'Password and a one-time code. Also a name this server picked.'],
-        ['phr', 'OpenID EAP ACR Values 1.0', 'Phishing-resistant: nothing a fake site collects lets it sign in as the user. A passkey qualifies.'],
-      ],
+      name: 'OpenID PAPE 1.0',
+      kind: 'Standard',
+      who: 'OpenID Foundation, from the OpenID 2.0 days',
+      prefix: 'http://schemas.openid.net/pape/policies/2007/06/',
+      values: [[2, 'multi-factor'], [2, 'multi-factor-physical'], [3, 'phishing-resistant']],
     },
+    { name: 'REFEDS', kind: 'Standard', who: 'University and research identity federations', prefix: 'https://refeds.org/profile/', values: [[1, 'sfa'], [2, 'mfa']] },
+    { name: 'SAML 2.0', kind: 'Standard', who: 'OASIS', prefix: 'urn:oasis:names:tc:SAML:2.0:ac:classes:', values: [[1, 'PasswordProtectedTransport']] },
     {
-      name: 'Standards',
-      items: [
-        ['0', 'OpenID Connect Core 1.0', 'No confidence that the same person is there, as with a long-lived cookie. It shouldn’t authorize anything of monetary value.'],
-        ['phrh', 'OpenID EAP ACR Values 1.0', 'Phishing-resistant, with the key kept in hardware: a security key, a TPM or a secure enclave.'],
-        ['https://refeds.org/profile/mfa', 'REFEDS MFA Profile', 'Multi-factor, as used by research and education federations.'],
-        ['https://refeds.org/profile/sfa', 'REFEDS SFA Profile', 'Single factor that meets the REFEDS baseline.'],
-        ['http://eidas.europa.eu/LoA/low', 'eIDAS', 'Lowest of the three EU levels of assurance for national eIDs. The levels cover the identity check as well as the sign-in.'],
-        ['http://eidas.europa.eu/LoA/substantial', 'eIDAS', 'Middle EU level, usually two factors.'],
-        ['http://eidas.europa.eu/LoA/high', 'eIDAS', 'Highest EU level, usually a chip card or hardware-backed key.'],
-        ['http://schemas.openid.net/pape/policies/2007/06/multi-factor', 'OpenID PAPE 1.0', 'Multi-factor. PAPE, from the OpenID 2.0 days, also defines phishing-resistant and multi-factor-physical.'],
-        ['urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport', 'SAML 2.0', 'Password over TLS. Some providers reuse SAML context classes like this one, X509 or Kerberos as acr values.'],
-      ],
+      name: 'Okta',
+      kind: 'Product',
+      who: 'Identity provider',
+      prefix: 'urn:okta:loa:',
+      values: [[1, '1fa:any'], [1, '1fa:pwd'], [2, '2fa:any'], [2, '2fa:any:ifpossible'], [3, 'phr', true], [4, 'phrh', true]],
     },
-    {
-      name: 'Products',
-      items: [
-        ['urn:okta:loa:1fa:any', 'Okta', 'Any one factor. urn:okta:loa:1fa:pwd asks for the password.'],
-        ['urn:okta:loa:2fa:any', 'Okta', 'Any two factors. urn:okta:loa:2fa:any:ifpossible falls back to one when the user has no second factor. Okta also accepts phr and phrh.'],
-        ['1', 'Keycloak', 'Default after a full sign-in. 0 when only the SSO cookie was used. With an ACR to LoA mapping you name the levels yourself, such as silver for 1 and gold for 2.'],
-        ['c1, c2…', 'Microsoft Entra ID', 'Conditional Access authentication contexts. They arrive in the acrs claim, and the API asks for them with insufficient_claims and a claims parameter instead of RFC 9470.'],
-        ['http://schemas.openid.net/pape/policies/2007/06/multi-factor', 'Auth0', 'The PAPE value above, used to ask for MFA in a step-up.'],
-        ['Names you define', 'PingAM', 'acr_values that the OAuth2 provider maps to journeys.', 'plain'],
-      ],
-    },
+    { name: 'Auth0', kind: 'Product', who: 'Identity provider, part of Okta', prefix: 'http://schemas.openid.net/pape/policies/2007/06/', values: [[2, 'multi-factor']] },
+  ],
+  scaleNotes: [
+    'phr means a fake site can’t reuse anything it collects, with one factor or two. That puts it above codes, which a fake site can relay.',
+    'SAML context classes belong in AuthnContextClassRef. Some providers copy them into acr. Okta’s 2fa:any:ifpossible drops to one factor when the user has no second one enrolled.',
+  ],
+  ownTitle: 'On their own scale',
+  own: [
+    { name: 'eIDAS', values: ['low', 'substantial', 'high'], prefix: 'http://eidas.europa.eu/LoA/', text: 'The EU levels of assurance for national eIDs. They cover how the identity was checked as well as the sign-in, so they don’t map onto the scale above.' },
+    { name: 'Keycloak', values: ['0', '1'], text: '0 when only the SSO cookie was used, 1 after a full sign-in. An ACR to LoA mapping lets you name your own levels, such as gold for level 2.' },
+    { name: 'Microsoft Entra ID', values: ['c1', 'c2', '…'], text: 'One per Conditional Access authentication context. They arrive in the acrs claim, and the API asks for them with insufficient_claims and a claims parameter instead of RFC 9470.' },
+    { name: 'PingAM', values: [], text: 'Names you define, each mapped to a journey in the OAuth2 provider.' },
   ],
   client: {
     lanes: { user: 'Laura', app: 'Bank app', api: 'Bank API', server: 'Authorization server' },
@@ -100,7 +105,7 @@ const t = {
     justNow: 'just now',
     before: 'Before',
     after: 'After the step-up',
-    unchanged: 'The app keeps this token: it was enough.',
+    unchanged: 'The app keeps using this token.',
     rows: { sub: 'For', aud: 'Works at', acr: 'Signed in with', auth_time: 'Signed in at', iat: 'Token issued at' },
     names: { 'laura.martin': 'Laura', 'https://api.bank.example': 'Bank API' },
     fullToken: 'Full token',
@@ -210,26 +215,70 @@ const t = {
     <div class="su-notes">{t.notes.map((note) => <p class="fine">{note}</p>)}</div>
 
     <h2>{t.acrTitle}</h2>
-    <div class="su-acrs">
+    <ol class="su-path">
       {
-        t.acrGroups.map((group) => (
-          <section>
-            <h3>{group.name}</h3>
-            <dl>
-              {group.items.map(([value, source, meaning, plain]) => (
-                <div>
-                  <dt>
-                    {plain ? <strong>{value}</strong> : <code>{value}</code>}
-                    <span>{source}</span>
-                  </dt>
-                  <dd>{meaning}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+        t.acrPath.map(([label, value]) => (
+          <li>
+            <span>{label}</span>
+            <code>{value}</code>
+          </li>
         ))
       }
+    </ol>
+    <p class="fine su-path-note">{t.acrPathNote}</p>
+
+    <div class="su-scale">
+      <div class="su-scale-head" aria-hidden="true">
+        <span></span>
+        {t.levels.map((level, i) => <span data-level={i}>{level}</span>)}
+      </div>
+      <ul aria-label={t.scaleLabel}>
+        {
+          t.scale.map((row) => (
+            <li class="su-row" data-demo={String(row.kind === 'Demo')}>
+              <div class="su-source">
+                <strong>{row.name}</strong>
+                <span>{row.who}</span>
+                {row.prefix && <code>{row.prefix}</code>}
+              </div>
+              {t.levels.map((level, i) => (
+                <div class="su-cell">
+                  {row.values
+                    .filter(([at]) => at === i)
+                    .map(([, value, whole]) => (
+                      <span class="su-chip" data-level={i} title={whole || !row.prefix ? String(value) : row.prefix + value}>
+                        <code>{value}</code>
+                        <span class="su-lvl">{level}</span>
+                      </span>
+                    ))}
+                </div>
+              ))}
+            </li>
+          ))
+        }
+      </ul>
     </div>
+    {t.scaleNotes.map((note) => <p class="fine su-path-note">{note}</p>)}
+
+    <h3 class="su-own-title">{t.ownTitle}</h3>
+    <ul class="su-own">
+      {
+        t.own.map((item) => (
+          <li>
+            <strong>{item.name}</strong>
+            {item.prefix && <code class="su-prefix">{item.prefix}</code>}
+            {item.values.length > 0 && (
+              <p class="su-own-values">
+                {item.values.map((value) => (
+                  <code>{value}</code>
+                ))}
+              </p>
+            )}
+            <p>{item.text}</p>
+          </li>
+        ))
+      }
+    </ul>
   </div>
 
   <script type="application/json" id="su-text" set:html={JSON.stringify(t.client)} />
