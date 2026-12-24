@@ -1,0 +1,431 @@
+---
+import Base from '../layouts/Base.astro';
+import ProjectNav from '../components/ProjectNav.astro';
+import { routes } from '../data/nav';
+
+const t = {
+  title: 'B2C custom policy viewer',
+  description:
+    'Open the XML files of an Azure AD B2C or Entra External ID custom policy and see each user journey drawn, the technical profile behind every step, and the references B2C would reject.',
+  lead: 'An Azure AD B2C or Entra External ID custom policy is spread over several XML files that build on each other. Add them to see each user journey step by step, what every technical profile reads and writes, and the mistakes B2C would reject on upload.',
+  privacy: 'The files are read in your browser and sent nowhere.',
+  back: 'All projects',
+  files: 'Policy files',
+  add: 'Add files',
+  sample: 'Load the example',
+  clear: 'Remove all',
+  empty: 'No files yet. Add the base, extensions and relying party files, or load the example.',
+  journeys: 'User journeys',
+  findings: 'What to fix',
+  token: 'What the application receives',
+  client: {
+    remove: 'Remove',
+    builtOn: 'builds on',
+    noBase: 'base file',
+    missing: 'not loaded',
+    none: 'Nothing to fix.',
+    step: 'Step',
+    skipped: 'Skipped when',
+    runsOnlyWhen: 'Runs only when',
+    exists: 'exists',
+    is: 'is',
+    buttons: 'Buttons on the page',
+    subjourney: 'sub-journey',
+    steps: {
+      CombinedSignInAndSignUp: 'Sign-in or sign-up page',
+      ClaimsProviderSelection: 'Choice of sign-in method',
+      ClaimsExchange: 'Runs',
+      SendClaims: 'Issues the token',
+      InvokeSubJourney: 'Goes to a sub-journey',
+      GetClaims: 'Reads the request',
+      UserDialog: 'Shows a page',
+    },
+    kinds: {
+      SelfAssertedAttributeProvider: 'Page',
+      AzureActiveDirectoryProvider: 'Directory',
+      RestfulProvider: 'REST API',
+      PhoneFactorProtocolProvider: 'Phone MFA',
+      AzureMfaProtocolProvider: 'MFA',
+      ClaimsTransformationProtocolProvider: 'Transformation',
+      OAuth2: 'OAuth 2.0',
+      OpenIdConnect: 'OpenID Connect',
+      SAML2: 'SAML',
+      session: 'Session',
+      None: 'No protocol',
+    },
+    profile: {
+      pick: 'Pick a technical profile in a step to see what it does.',
+      id: 'Id',
+      kind: 'Type',
+      provider: 'Claims provider',
+      includes: 'Includes',
+      definedIn: 'Defined in',
+      input: 'Reads',
+      output: 'Returns',
+      persisted: 'Writes to the directory',
+      validations: 'Checked by',
+      session: 'Session',
+      keys: 'Keys',
+      metadata: 'Settings',
+      notFound: 'This profile is not defined in the loaded files.',
+    },
+    messages: {
+      missingBase: '{subject} builds on {detail}, which is not loaded.',
+      missingJourney: '{subject} points to the journey {detail}, which does not exist.',
+      missingProfile: '{subject} uses the technical profile {detail}, which does not exist.',
+      missingClaim: '{subject} uses the claim {detail}, which is not declared in any ClaimsSchema.',
+      selectionWithoutExchange: '{subject} offers the button {detail}, but no step runs it.',
+      stepOrder: 'The steps of {subject} are not numbered 1, 2, 3 in order ({detail}).',
+      noSendClaims: 'The journey {subject} does not end by issuing the token.',
+      restWithoutAuth: '{subject} calls {detail} without authentication. B2C allows AuthenticationType None only for testing.',
+      insecureInProduction: '{subject} sets AllowInsecureAuthInProduction to true.',
+      secretInMetadata: '{subject} has a credential in the setting {detail}. Store it as a policy key instead.',
+    },
+    error: 'Could not read the files: {message}',
+    policy: 'Policy',
+    protocol: 'Protocol',
+    claimsOf: 'Claims in the token',
+  },
+};
+---
+
+<Base page="projects" title={t.title} description={t.description}>
+  <header class="page-head">
+    <p><a href={routes.projects}>{t.back}</a></p>
+    <h1>{t.title}</h1>
+    <p>{t.lead}</p>
+    <p class="fine">{t.privacy}</p>
+  </header>
+
+  <div class="bc">
+    <section class="bc-files" data-bc="drop">
+      <h2>{t.files}</h2>
+      <div class="debugger-buttons">
+        <label class="btn file">{t.add}<input type="file" accept=".xml,text/xml,application/xml" multiple data-bc="input" /></label>
+        <button class="btn quiet" type="button" data-bc="sample">{t.sample}</button>
+        <button class="btn quiet" type="button" data-bc="clear" hidden>{t.clear}</button>
+      </div>
+      <p class="fine" data-bc="empty">{t.empty}</p>
+      <ul class="bc-list" data-bc="list"></ul>
+      <p class="bc-error" data-bc="error" role="alert" hidden></p>
+    </section>
+
+    <div data-bc="result" hidden>
+      <section>
+        <h2>{t.findings}</h2>
+        <ul class="bc-findings" data-bc="findings"></ul>
+      </section>
+
+      <section>
+        <h2>{t.journeys}</h2>
+        <div class="filter" role="group" aria-label={t.journeys} data-bc="tabs"></div>
+        <div class="bc-split">
+          <ol class="bc-steps" data-bc="steps"></ol>
+          <aside class="bc-profile" data-bc="profile" aria-live="polite"></aside>
+        </div>
+      </section>
+
+      <section data-bc="rp-block">
+        <h2>{t.token}</h2>
+        <div data-bc="rp"></div>
+      </section>
+    </div>
+  </div>
+
+  <script type="application/json" id="bc-text" set:html={JSON.stringify(t.client)} />
+  <ProjectNav current="b2c-policy-viewer" />
+</Base>
+
+<script>
+  import { checkPolicy, type Finding } from '../lib/b2c/check';
+  import { effectiveProfile, includeChain, parsePolicy, type Policy, type Source, type Step, type TechnicalProfile } from '../lib/b2c/parse';
+  import { SAMPLE } from '../lib/b2c/samples';
+
+  const text = JSON.parse(document.getElementById('bc-text')!.textContent!);
+  const el = (name: string) => document.querySelector<HTMLElement>(`[data-bc="${name}"]`)!;
+  const make = <K extends keyof HTMLElementTagNameMap>(tag: K, content?: string, className?: string) => {
+    const node = document.createElement(tag);
+    if (content !== undefined) node.textContent = content;
+    if (className) node.className = className;
+    return node;
+  };
+  const fill = (template: string, values: Record<string, string | undefined>) =>
+    template.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
+  const message = (finding: Finding) => fill(text.messages[finding.code], { subject: finding.subject, detail: finding.detail });
+
+  let sources: Source[] = [];
+  let policy: Policy | undefined;
+  let findings: Finding[] = [];
+  let journeyId: string | undefined;
+  let profileId: string | undefined;
+
+  function kindOf(profile: TechnicalProfile | undefined) {
+    if (!profile) return '';
+    if (profile.handler?.endsWith('SSOSessionProvider')) return text.kinds.session;
+    return text.kinds[profile.handler ?? ''] ?? text.kinds[profile.protocol ?? ''] ?? profile.handler ?? profile.protocol ?? '';
+  }
+
+  function selectProfile(id: string) {
+    profileId = id;
+    renderSteps();
+    renderProfile();
+  }
+
+  function renderFiles() {
+    el('empty').hidden = sources.length > 0;
+    el('clear').hidden = sources.length === 0;
+    const ids = new Set(policy?.files.map((file) => file.policyId));
+    el('list').replaceChildren(
+      ...(policy?.order ?? []).map((policyId) => {
+        const file = policy!.files.find((item) => item.policyId === policyId)!;
+        const base = file.basePolicyId
+          ? `${text.builtOn} ${file.basePolicyId}${ids.has(file.basePolicyId) ? '' : ` (${text.missing})`}`
+          : text.noBase;
+        const remove = make('button', text.remove, 'bc-remove');
+        remove.type = 'button';
+        remove.addEventListener('click', () => {
+          sources = sources.filter((source) => source.name !== file.name);
+          load();
+        });
+        const item = make('li');
+        item.append(make('strong', file.name), make('code', policyId), make('span', base, 'bc-base'), remove);
+        return item;
+      }),
+    );
+  }
+
+  function findingItem(finding: Finding, withFile = true) {
+    const item = make('li', message(finding));
+    item.dataset.level = finding.level;
+    if (withFile && finding.file) item.append(make('span', finding.file, 'bc-where'));
+    return item;
+  }
+
+  function renderFindings() {
+    el('findings').replaceChildren(...(findings.length ? findings.map((finding) => findingItem(finding)) : [make('li', text.none, 'bc-clean')]));
+  }
+
+  function conditionText(step: Step) {
+    return step.preconditions
+      .map((condition) => {
+        const [claim, value] = condition.values;
+        const what = condition.type === 'ClaimEquals' ? `${claim} ${text.is} ${value}` : `${claim} ${text.exists}`;
+        return `${condition.executeIfMatch ? text.skipped : text.runsOnlyWhen} ${what}`;
+      })
+      .join('. ');
+  }
+
+  function profileButton(id: string) {
+    const profile = policy!.profiles.get(id);
+    const button = make('button', undefined, 'bc-chip');
+    button.type = 'button';
+    button.dataset.profile = id;
+    button.setAttribute('aria-pressed', String(id === profileId));
+    if (!profile) button.dataset.missing = 'true';
+    button.append(make('span', profile?.displayName ?? id, 'bc-chip-name'), make('span', kindOf(effectiveProfile(policy!, id)) || '?', 'bc-kind'));
+    button.addEventListener('click', () => selectProfile(id));
+    return button;
+  }
+
+  function renderTabs() {
+    el('tabs').replaceChildren(
+      ...[...policy!.journeys.values()].map((journey) => {
+        const button = make('button', journey.kind === 'subjourney' ? `${journey.id} (${text.subjourney})` : journey.id);
+        button.type = 'button';
+        button.setAttribute('aria-pressed', String(journey.id === journeyId));
+        button.addEventListener('click', () => {
+          journeyId = journey.id;
+          profileId = undefined;
+          renderTabs();
+          renderSteps();
+          renderProfile();
+        });
+        return button;
+      }),
+    );
+  }
+
+  function issuerOf() {
+    return policy!.profiles.has('JwtIssuer') ? 'JwtIssuer' : [...policy!.profiles.keys()].find((id) => /issuer/i.test(id));
+  }
+
+  function renderSteps() {
+    const journey = journeyId ? policy!.journeys.get(journeyId) : undefined;
+    el('steps').replaceChildren(
+      ...(journey?.steps ?? []).map((step) => {
+        const item = make('li', undefined, 'bc-step');
+        const head = make('p', undefined, 'bc-step-head');
+        head.append(make('span', `${text.step} ${step.order}`, 'bc-order'), make('strong', text.steps[step.type] ?? step.type));
+        item.append(head);
+        if (step.preconditions.length) item.append(make('p', conditionText(step), 'bc-condition'));
+        if (step.selections.length) {
+          const buttons = make('p', `${text.buttons}: `, 'bc-condition');
+          buttons.append(make('code', step.selections.join(', ')));
+          item.append(buttons);
+        }
+        const ids = step.type === 'SendClaims' ? [issuerOf()].filter((id): id is string => !!id) : step.exchanges.map((exchange) => exchange.profile);
+        if (ids.length) {
+          const chips = make('div', undefined, 'bc-chips');
+          for (const id of ids) chips.append(profileButton(id));
+          item.append(chips);
+        }
+        if (step.subJourney) item.append(make('p', step.subJourney, 'bc-condition'));
+        item.append(make('span', step.file, 'bc-where'));
+        return item;
+      }),
+    );
+  }
+
+  function values(list: string[], kind: 'claims' | 'profiles' | 'plain') {
+    if (!list.length) return undefined;
+    const wrap = make('span', undefined, 'bc-values');
+    for (const value of list) {
+      if (kind === 'profiles' && policy!.profiles.has(value)) {
+        const link = make('button', value, 'bc-link');
+        link.type = 'button';
+        link.addEventListener('click', () => selectProfile(value));
+        wrap.append(link);
+      } else {
+        const node = make('code', value);
+        if (kind === 'claims' && !policy!.claims.has(value)) node.dataset.missing = 'true';
+        wrap.append(node);
+      }
+    }
+    return wrap;
+  }
+
+  function facts(rows: [string, string | HTMLElement | undefined][]) {
+    const list = make('dl', undefined, 'bc-facts');
+    for (const [label, value] of rows) {
+      if (value === undefined || value === '') continue;
+      const row = make('div');
+      const description = make('dd');
+      description.append(value);
+      row.append(make('dt', label), description);
+      list.append(row);
+    }
+    return list;
+  }
+
+  function renderProfile() {
+    const box = el('profile');
+    if (!profileId) {
+      box.replaceChildren(make('p', text.profile.pick, 'fine'));
+      return;
+    }
+    const own = policy!.profiles.get(profileId);
+    const profile = effectiveProfile(policy!, profileId);
+    if (!own || !profile) {
+      box.replaceChildren(make('h3', profileId), make('p', text.profile.notFound, 'bc-error'));
+      return;
+    }
+    const p = text.profile;
+    const content: HTMLElement[] = [
+      make('h3', profile.displayName ?? profile.id),
+      facts([
+        [p.id, make('code', profile.id)],
+        [p.kind, kindOf(profile)],
+        [p.provider, profile.provider],
+        [p.includes, values(includeChain(policy!, profileId), 'profiles')],
+        [p.definedIn, own.files.join(', ')],
+        [p.input, values(profile.inputClaims, 'claims')],
+        [p.output, values(profile.outputClaims, 'claims')],
+        [p.persisted, values(profile.persistedClaims, 'claims')],
+        [p.validations, values(profile.validations, 'profiles')],
+        [p.session, values(profile.sessionManagement ? [profile.sessionManagement] : [], 'profiles')],
+        [p.keys, values(profile.keys, 'plain')],
+      ]),
+    ];
+    const notes = findings.filter((finding) => finding.subject === profileId);
+    if (notes.length) {
+      const list = make('ul', undefined, 'bc-findings');
+      for (const finding of notes) list.append(findingItem(finding, false));
+      content.push(list);
+    }
+    const settings = Object.entries(profile.metadata);
+    if (settings.length) {
+      const details = make('details', undefined, 'tech');
+      details.append(make('summary', `${p.metadata} (${settings.length})`), facts(settings.map(([key, value]) => [key, value])));
+      content.push(details);
+    }
+    box.replaceChildren(...content);
+  }
+
+  function renderRelyingParty() {
+    const parties = policy!.relyingParties;
+    el('rp-block').hidden = parties.length === 0;
+    el('rp').replaceChildren(
+      ...parties.map((rp) =>
+        facts([
+          [text.policy, make('code', rp.policyId)],
+          [text.protocol, rp.protocol],
+          [text.claimsOf, values(rp.outputClaims, 'claims')],
+        ]),
+      ),
+    );
+  }
+
+  function load() {
+    el('error').hidden = true;
+    if (!sources.length) {
+      policy = undefined;
+      el('result').hidden = true;
+      renderFiles();
+      return;
+    }
+    try {
+      policy = parsePolicy(sources);
+    } catch (error) {
+      el('error').textContent = fill(text.error, { message: (error as Error).message });
+      el('error').hidden = false;
+      return;
+    }
+    findings = checkPolicy(policy);
+    const preferred = policy.relyingParties.find((rp) => rp.journey && policy!.journeys.has(rp.journey))?.journey;
+    if (!journeyId || !policy.journeys.has(journeyId)) journeyId = preferred ?? policy.journeys.keys().next().value;
+    profileId = undefined;
+    el('result').hidden = false;
+    renderFiles();
+    renderFindings();
+    renderTabs();
+    renderSteps();
+    renderProfile();
+    renderRelyingParty();
+  }
+
+  async function addFiles(files: Iterable<File>) {
+    for (const file of files) {
+      const content = await file.text();
+      sources = [...sources.filter((source) => source.name !== file.name), { name: file.name, text: content }];
+    }
+    load();
+  }
+
+  el('input').addEventListener('change', (event) => {
+    const input = event.currentTarget as HTMLInputElement;
+    if (input.files) void addFiles([...input.files]);
+    input.value = '';
+  });
+  el('sample').addEventListener('click', () => {
+    sources = SAMPLE.map((source) => ({ ...source }));
+    journeyId = undefined;
+    load();
+  });
+  el('clear').addEventListener('click', () => {
+    sources = [];
+    load();
+  });
+  const drop = el('drop');
+  drop.addEventListener('dragover', (event) => {
+    event.preventDefault();
+    drop.dataset.over = 'true';
+  });
+  drop.addEventListener('dragleave', () => delete drop.dataset.over);
+  drop.addEventListener('drop', (event) => {
+    event.preventDefault();
+    delete drop.dataset.over;
+    if (event.dataTransfer?.files.length) void addFiles([...event.dataTransfer.files]);
+  });
+
+  renderFiles();
+</script>

@@ -3420,3 +3420,258 @@ h3.rx-payload {
   color: var(--muted);
   font: 0.75rem var(--sans);
 }
+
+/* B2C custom policy viewer */
+.bc {
+  display: grid;
+  gap: 2.25rem;
+}
+.bc h2 {
+  font-size: 1.25rem;
+  margin: 0 0 0.9rem;
+}
+.bc-files {
+  padding: 1.25rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+}
+.bc-files[data-over] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.bc-files .debugger-buttons {
+  margin: 0 0 0.75rem;
+}
+.bc-list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bc-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.9rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.bc-list code,
+.bc-base {
+  font: 0.8rem var(--mono);
+  color: var(--muted);
+}
+.bc-remove {
+  margin-left: auto;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.bc-error {
+  color: var(--danger);
+}
+.bc-findings {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bc-findings li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+  padding: 0.6rem 0.8rem 0.6rem 2rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.bc-findings li::before {
+  position: absolute;
+  left: 0.8rem;
+  font-weight: 700;
+}
+.bc > [data-bc='result'] {
+  display: grid;
+  gap: 2.25rem;
+}
+.bc-findings li[data-level='error']::before {
+  content: '✗';
+  color: var(--danger);
+}
+.bc-findings li[data-level='warn']::before {
+  content: '!';
+  color: var(--warn);
+}
+.bc-findings .bc-clean {
+  padding-left: 0.8rem;
+  color: var(--ok);
+}
+.bc-where {
+  margin-left: auto;
+  font: 0.75rem var(--mono);
+  color: var(--muted);
+}
+.bc .filter {
+  margin-bottom: 1rem;
+}
+.bc-split {
+  display: grid;
+  gap: 1.25rem;
+}
+@media (min-width: 60rem) {
+  .bc-split {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    align-items: start;
+  }
+  .bc-profile {
+    position: sticky;
+    top: 5rem;
+  }
+}
+.bc-steps {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bc-step {
+  position: relative;
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.9rem 0 1.1rem 1.5rem;
+  border-left: 1px solid var(--line-strong);
+}
+.bc-step::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: 1.2rem;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid var(--muted);
+}
+.bc-step-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin: 0;
+}
+.bc-order {
+  font: 0.78rem var(--mono);
+  color: var(--muted);
+}
+.bc-condition {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.bc-condition code {
+  font-size: 0.82rem;
+}
+.bc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.bc-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  cursor: pointer;
+}
+.bc-chip:hover {
+  border-color: var(--muted);
+}
+.bc-chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+.bc-chip[data-missing] {
+  border-style: dashed;
+  border-color: var(--danger);
+}
+.bc-kind {
+  font: 0.72rem var(--mono);
+  color: var(--muted);
+}
+.bc-step .bc-where {
+  margin-left: 0;
+}
+.bc-profile {
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.bc-profile h3 {
+  margin: 0 0 0.8rem;
+  font-size: 1.15rem;
+}
+.bc-facts {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+}
+.bc-facts > div {
+  display: grid;
+  gap: 0.15rem;
+}
+.bc-facts dt {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.bc-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.bc-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.5rem;
+}
+.bc-values code {
+  font: 0.8rem var(--mono);
+}
+.bc-values code[data-missing] {
+  color: var(--danger);
+  text-decoration: underline wavy;
+}
+.bc-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-2);
+  font: 0.8rem var(--mono);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.bc-profile .bc-findings {
+  margin-top: 0.9rem;
+}
+.bc-profile .tech {
+  margin-top: 0.9rem;
+}
+.bc-profile .tech .bc-facts {
+  margin-top: 0.6rem;
+}

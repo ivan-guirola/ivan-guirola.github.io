@@ -25,6 +25,11 @@ const text = (x, y, size, c, value, extra = '') => `<text x="${x}" y="${y}" font
 const code = (x, y, size, c, value, extra = '') => `<text x="${x}" y="${y}" font-family="Mono" font-weight="650" font-size="${size}" fill="${c}" ${extra}>${value}</text>`;
 
 export const scenes = {
+  'tools-b2c-policy': ['#6c4cff', () => { const k = '#160b4a'; const sheet = (x, y, r, fill, ink, tag) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-150" y="-190" width="300" height="380" rx="22" fill="${fill}"/>${code(-112, -122, 38, ink, tag)}${bars([[-112, -80, 200], [-84, -44, 170], [-84, -8, 120], [-112, 28, 150], [-84, 64, 190], [-112, 100, 90]], ink, 16)}</g>`; const steps = [140, 250, 360, 470]; return `
+    ${sheet(250, 330, -12, '#a996ff', k, '&lt;Base&gt;')}${sheet(330, 316, -3, '#d6ccff', k, '&lt;Ext&gt;')}${sheet(410, 304, 7, '#fff', k, '&lt;RP&gt;')}
+    <path d="M590 310h120" stroke="#fff" stroke-width="16" stroke-linecap="round"/><path d="M690 282l30 28-30 28" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M840 ${steps[0]}V${steps[3]}" stroke="${k}" stroke-width="14"/>
+    ${steps.map((y, i) => `<circle cx="840" cy="${y}" r="38" fill="${i === 3 ? '#ffd23f' : '#fff'}"/>${code(840, y + 14, 38, k, i + 1, 'text-anchor="middle"')}${bars([[904, y - 12, [190, 150, 210, 130][i]]], i === 3 ? '#ffd23f' : '#fff', 24)}`).join('')}`; }],
   'tools-journey': ['#ff6a4b', () => { const k = '#1d0b06'; return `
     <g fill="none" stroke="${k}" stroke-width="15" stroke-linecap="round">
       <path d="M190 330H300"/><path d="M520 285C610 285 590 165 690 165"/><path d="M810 165H905"/>
