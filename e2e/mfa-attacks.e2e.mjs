@@ -57,9 +57,17 @@ await scenario('number matching stops fatigue and a SIM swap only beats SMS', as
   assert.equal(await pick(page, 'simswap', 'totp'), 'Attack stopped');
 });
 
+await scenario('a passkey with an SMS backup is downgraded, and security questions always fall', async (page) => {
+  assert.equal(await pick(page, 'aitm', 'backup'), 'Account taken over');
+  assert.match(await page.innerText(ma('steps')), /passkeys are not available/);
+  assert.equal(await pick(page, 'simswap', 'backup'), 'Account taken over');
+  assert.equal(await pick(page, 'reuse', 'questions'), 'Account taken over');
+  assert.match(await page.innerText(ma('because')), /anyone can look up/);
+});
+
 await scenario('the table matches each case and a cell opens it', async (page) => {
-  assert.equal(await page.locator('.ma-cell').count(), 48);
-  assert.equal(await page.locator('.ma-cell[data-outcome="blocked"]').count(), 15);
+  assert.equal(await page.locator('.ma-cell').count(), 64);
+  assert.equal(await page.locator('.ma-cell[data-outcome="blocked"]').count(), 17);
   await page.click('[data-cell="cookie:passkey"]');
   assert.equal(await page.getAttribute('[data-attack="cookie"]', 'aria-pressed'), 'true');
   assert.equal(await page.getAttribute('[data-method="passkey"]', 'aria-pressed'), 'true');

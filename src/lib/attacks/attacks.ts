@@ -1,10 +1,10 @@
 export type Attack = 'reuse' | 'aitm' | 'fatigue' | 'simswap' | 'devicecode' | 'consent' | 'cookie' | 'qr';
-export type Method = 'password' | 'sms' | 'totp' | 'push' | 'number' | 'passkey';
+export type Method = 'password' | 'questions' | 'sms' | 'totp' | 'push' | 'number' | 'backup' | 'passkey';
 export type Lane = 'victim' | 'attacker' | 'service';
 export type Outcome = 'compromised' | 'blocked';
 
 export const ATTACKS: Attack[] = ['reuse', 'aitm', 'fatigue', 'simswap', 'devicecode', 'consent', 'cookie', 'qr'];
-export const METHODS: Method[] = ['password', 'sms', 'totp', 'push', 'number', 'passkey'];
+export const METHODS: Method[] = ['password', 'questions', 'sms', 'totp', 'push', 'number', 'backup', 'passkey'];
 
 export interface Step {
   from: Lane;
@@ -31,6 +31,8 @@ function secondFactor(method: Method, to: Lane): Step[] {
   switch (method) {
     case 'sms':
       return [step('service', 'victim', 'smsSent'), step('victim', to, 'typesSms')];
+    case 'questions':
+      return [step('service', to, 'securityQuestion'), step('victim', to, 'typesAnswers')];
     case 'totp':
       return [step('victim', to, 'typesTotp')];
     case 'push':
@@ -42,8 +44,20 @@ function secondFactor(method: Method, to: Lane): Step[] {
   }
 }
 
+/** With the password in hand, security questions only cost the attacker a search. */
+function answersOnline(attack: Attack, method: Method, start: Step[]): Scenario {
+  return {
+    attack,
+    method,
+    outcome: 'compromised',
+    steps: [...start, step('service', 'attacker', 'securityQuestion'), step('attacker', 'attacker', 'looksUpAnswers'), step('attacker', 'service', 'answersQuestions'), step('service', 'attacker', 'signedIn', 'bad')],
+    because: 'questionsPublic',
+  };
+}
+
 function reuse(method: Method): Scenario {
   const steps = [step('attacker', 'attacker', 'buysPasswords'), step('attacker', 'service', 'triesPassword')];
+  if (method === 'questions') return answersOnline('reuse', method, steps);
   if (method === 'passkey') {
     return { attack: 'reuse', method, outcome: 'blocked', steps: [...steps, step('service', 'attacker', 'noPassword', 'stop')], because: 'passkeyNoPassword' };
   }
@@ -56,7 +70,7 @@ function reuse(method: Method): Scenario {
     outcome: 'blocked',
     steps: [
       ...steps,
-      step('service', usesPush(method) ? 'victim' : 'attacker', usesPush(method) ? 'unexpectedPush' : 'asksSecondFactor'),
+      step('service', usesPush(method) || method === 'backup' ? 'victim' : 'attacker', usesPush(method) ? 'unexpectedPush' : method === 'backup' ? 'smsSent' : 'asksSecondFactor'),
       step('attacker', 'attacker', 'cannotAnswer', 'stop'),
     ],
     because: 'reuseMfa',
@@ -77,10 +91,13 @@ function relay(attack: 'aitm' | 'qr', method: Method): Scenario {
       because: 'passkeyOrigin',
     };
   }
-  const steps = [lure, open, proxy, step('victim', 'attacker', 'typesPassword'), step('attacker', 'service', 'relaysPassword'), ...secondFactor(method, 'attacker')];
-  if (method === 'sms' || method === 'totp') steps.push(step('attacker', 'service', 'relaysCode'));
+  const downgrade = method === 'backup' ? [step('attacker', 'victim', 'hidesPasskey')] : [];
+  const steps = [lure, open, proxy, ...downgrade, step('victim', 'attacker', 'typesPassword'), step('attacker', 'service', 'relaysPassword'), ...secondFactor(method === 'backup' ? 'sms' : method, 'attacker')];
+  if (method === 'sms' || method === 'totp' || method === 'backup') steps.push(step('attacker', 'service', 'relaysCode'));
+  if (method === 'questions') steps.push(step('attacker', 'service', 'relaysAnswers'));
   steps.push(step('service', 'attacker', 'cookieToAttacker', 'bad'));
-  return { attack, method, outcome: 'compromised', steps, because: method === 'number' ? 'relayNumber' : method === 'password' ? 'passwordAlone' : 'relayCode' };
+  const because: Partial<Record<Method, string>> = { number: 'relayNumber', password: 'passwordAlone', backup: 'downgrade', questions: 'questionsRelay' };
+  return { attack, method, outcome: 'compromised', steps, because: because[method] ?? 'relayCode' };
 }
 
 function fatigue(method: Method): Scenario {
@@ -88,6 +105,7 @@ function fatigue(method: Method): Scenario {
   if (method === 'password') {
     return { attack: 'fatigue', method, outcome: 'compromised', steps: [...start, step('service', 'attacker', 'signedIn', 'bad')], because: 'passwordAlone' };
   }
+  if (method === 'questions') return answersOnline('fatigue', method, start);
   if (method === 'passkey') {
     return { attack: 'fatigue', method, outcome: 'blocked', steps: [...start, step('service', 'attacker', 'noPassword', 'stop')], because: 'passkeyNoPassword' };
   }
@@ -113,7 +131,11 @@ function fatigue(method: Method): Scenario {
     attack: 'fatigue',
     method,
     outcome: 'blocked',
-    steps: [...start, step('service', method === 'sms' ? 'victim' : 'attacker', method === 'sms' ? 'smsSent' : 'asksSecondFactor'), step('attacker', 'attacker', 'cannotAnswer', 'stop')],
+    steps: [
+      ...start,
+      step('service', method === 'sms' || method === 'backup' ? 'victim' : 'attacker', method === 'sms' || method === 'backup' ? 'smsSent' : 'asksSecondFactor'),
+      step('attacker', 'attacker', 'cannotAnswer', 'stop'),
+    ],
     because: 'fatigueCode',
   };
 }
@@ -129,6 +151,16 @@ function simswap(method: Method): Scenario {
       because: 'simSms',
     };
   }
+  if (method === 'backup') {
+    return {
+      attack: 'simswap',
+      method,
+      outcome: 'compromised',
+      steps: [...start, step('attacker', 'service', 'triesPassword'), step('attacker', 'service', 'choosesBackup'), step('service', 'attacker', 'smsToAttacker'), step('service', 'attacker', 'signedIn', 'bad')],
+      because: 'simBackup',
+    };
+  }
+  if (method === 'questions') return answersOnline('simswap', method, [start[0], step('attacker', 'service', 'triesPassword')]);
   if (method === 'password') {
     return {
       attack: 'simswap',

@@ -6,21 +6,21 @@ describe('the summary table', () => {
   const table = matrix();
   const row = (attack: keyof typeof table) => METHODS.map((method) => (table[attack][method] === 'blocked' ? 'x' : 'o')).join('');
 
-  it('a reused password only works where it is all there is', () => {
-    expect(row('reuse')).toBe('oxxxxx');
+  it('a reused password works where it is alone or with questions', () => {
+    expect(row('reuse')).toBe('ooxxxxxx');
   });
 
-  it('a proxy in the middle beats every method except the passkey, by email or QR', () => {
-    expect(row('aitm')).toBe('ooooox');
-    expect(row('qr')).toBe('ooooox');
+  it('a proxy in the middle beats everything but a passkey with no backup, by email or QR', () => {
+    expect(row('aitm')).toBe('ooooooox');
+    expect(row('qr')).toBe('ooooooox');
   });
 
-  it('push fatigue only beats a plain approve button', () => {
-    expect(row('fatigue')).toBe('oxxoxx');
+  it('push fatigue beats a plain approve button, and questions fall anyway', () => {
+    expect(row('fatigue')).toBe('ooxxoxxx');
   });
 
-  it('a SIM swap only beats SMS', () => {
-    expect(row('simswap')).toBe('ooxxxx');
+  it('a SIM swap beats SMS, including SMS as a backup', () => {
+    expect(row('simswap')).toBe('oooxxxox');
   });
 
   it('gives a non-MFA defence for the attacks no method stops', () => {
@@ -32,9 +32,9 @@ describe('the summary table', () => {
   });
 
   it('device code, consent and cookie theft beat even a passkey', () => {
-    expect(row('devicecode')).toBe('oooooo');
-    expect(row('consent')).toBe('oooooo');
-    expect(row('cookie')).toBe('oooooo');
+    expect(row('devicecode')).toBe('oooooooo');
+    expect(row('consent')).toBe('oooooooo');
+    expect(row('cookie')).toBe('oooooooo');
   });
 });
 
@@ -60,6 +60,16 @@ describe('every scenario', () => {
       expect(DEFENCES[attack]).toBeTruthy();
     }
     for (const method of METHODS) expect(METHOD_LABELS[method]).toBeTruthy();
+  });
+
+  it('security questions fall to every attack', () => {
+    expect(ATTACKS.every((attack) => scenario(attack, 'questions').outcome === 'compromised')).toBe(true);
+  });
+
+  it('downgrades a passkey with a backup: the copy hides the passkey and asks for the SMS', () => {
+    const says = scenario('aitm', 'backup').steps.map((step) => step.says);
+    expect(says.slice(3, 5)).toEqual(['hidesPasskey', 'typesPassword']);
+    expect(scenario('aitm', 'backup').because).toBe('downgrade');
   });
 
   it('shows the number on the copy when it relays a push with number matching', () => {
