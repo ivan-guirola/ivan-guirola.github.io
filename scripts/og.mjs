@@ -2,6 +2,7 @@ import { mkdir, readFile, readdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { chromium } from 'playwright-core';
 import { looks } from './og-art.mjs';
+import { scenes } from './og-scenes.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const DIST = join(ROOT, 'dist');
@@ -41,16 +42,25 @@ const imageName = (path) => (path.replace(/^\/|\/$/g, '').replace(/\//g, '-') ||
 const photo = `data:image/jpeg;base64,${(await readFile(join(ROOT, 'src', 'assets', 'profile.jpeg'))).toString('base64')}`;
 const brand = { bg: '#07090f', ink: '#eef0f7' };
 
+const faces = `@font-face { font-family: Display; src: url(${fonts.display}); font-weight: 200 800; }
+@font-face { font-family: Display; src: url(${fonts.displayExt}); font-weight: 200 800; unicode-range: U+0100-024F; }
+@font-face { font-family: Sans; src: url(${fonts.sans}); font-weight: 100 900; }
+@font-face { font-family: Mono; src: url(${fonts.mono}); font-weight: 100 900; }`;
+
+function scene([bg, art]) {
+  return `<!doctype html>
+<html><head><meta charset="utf-8"><style>${faces} * { margin: 0; } svg { display: block; }</style></head>
+<body><svg width="1200" height="630" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="${bg}"/>${art()}</svg></body></html>`;
+}
+
 function card({ title, name, home }) {
+  if (scenes[name]) return scene(scenes[name]);
   const { bg, ink, art } = looks[name] ?? brand;
   const longest = Math.max(...title.split(' ').map((word) => word.length));
   const size = Math.min(home ? 124 : 104, Math.floor(1080 / longest), title.length > 26 ? 88 : 104 + (home ? 20 : 0));
   return `<!doctype html>
 <html><head><meta charset="utf-8"><style>
-@font-face { font-family: Display; src: url(${fonts.display}); font-weight: 200 800; }
-@font-face { font-family: Display; src: url(${fonts.displayExt}); font-weight: 200 800; unicode-range: U+0100-024F; }
-@font-face { font-family: Sans; src: url(${fonts.sans}); font-weight: 100 900; }
-@font-face { font-family: Mono; src: url(${fonts.mono}); font-weight: 100 900; }
+${faces}
 * { box-sizing: border-box; margin: 0; }
 html, body { width: 1200px; height: 630px; }
 body {
