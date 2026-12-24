@@ -7,6 +7,7 @@ date: 2026-12-24
 demo: https://ivan-guirola.github.io/tools/b2c-policy/
 repo: https://github.com/ivan-guirola/ivan-guirola.github.io/tree/main/src/lib/b2c
 featured: true
+inDevelopment: true
 ---
 
 Azure AD B2C custom policies are XML files that build on each other: a base file, an extensions file and one file per relying party. To follow a single sign-in you have to jump between all of them.
