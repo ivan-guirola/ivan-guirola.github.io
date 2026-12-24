@@ -25,9 +25,10 @@ describe('the summary table', () => {
 
   it('gives a non-MFA defence for the attacks no method stops', () => {
     expect(NO_METHOD).toBeTruthy();
-    expect(DEFENCES.devicecode).toMatch(/Conditional Access/);
-    expect(DEFENCES.consent).toMatch(/consent/);
-    expect(DEFENCES.cookie).toMatch(/bound to the device/);
+    expect(DEFENCES.devicecode).toMatch(/RFC 8628/);
+    expect(DEFENCES.consent).toMatch(/offline_access/);
+    expect(DEFENCES.cookie).toMatch(/DBSC/);
+    expect(Object.values(DEFENCES).join(' ')).not.toMatch(/Microsoft|Conditional Access|Entra|Okta/);
   });
 
   it('device code, consent and cookie theft beat even a passkey', () => {

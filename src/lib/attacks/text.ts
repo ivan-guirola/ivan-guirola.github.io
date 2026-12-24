@@ -27,7 +27,7 @@ export const ATTACK_SUMMARIES: Record<Attack, string> = {
   aitm: 'A link in an email opens a copy of the Contoso sign-in page. The copy passes everything to the real page as Laura types it.',
   fatigue: 'The attacker already has Laura’s password and keeps signing in, so Laura’s phone keeps asking her to approve.',
   simswap: 'The attacker convinces Laura’s mobile carrier to move her number to a new SIM card.',
-  devicecode: 'The attacker starts a sign-in meant for a TV or a terminal, and asks Laura to enter its code on the real Microsoft page.',
+  devicecode: 'The attacker starts a sign-in meant for a TV or a terminal, and asks Laura to enter its code on the identity provider’s real device login page.',
   consent: 'An email invites Laura to try an app that asks for permission to read her mail and files.',
   cookie: 'Malware on Laura’s computer copies the browser’s session cookie after she has signed in.',
   qr: 'A QR code in an email or on a poster opens a copy of the sign-in page on Laura’s phone, away from the company’s filters.',
@@ -72,7 +72,7 @@ export const STEPS: Record<string, string> = {
   phoneNotEnough: 'The number alone is not enough: the app or the passkey stays on Laura’s phone',
   startsDeviceCode: 'Starts a sign-in “for a device” and gets a code',
   sendsCode: '“Enter this code to join the meeting”',
-  entersCode: 'Enters the code on the real microsoft.com/devicelogin',
+  entersCode: 'Enters the code on the real device login page',
   signsInReal: 'Signs in on the real page, second factor and all',
   signsInPasskey: 'Signs in on the real page with her passkey',
   tokensToAttacker: 'Gives the tokens to whoever started the sign-in: the attacker',
@@ -105,14 +105,21 @@ export const BECAUSE: Record<string, string> = {
 };
 
 export const DEFENCES: Record<Attack, string> = {
-  reuse: 'Any second factor, a passkey, and checking passwords against known leaks.',
-  aitm: 'Passkeys or certificate-based sign-in, which are tied to the real address.',
-  fatigue: 'Number matching, a limit on requests, and showing where the sign-in comes from.',
-  simswap: 'Not using SMS as a factor, and a PIN with the carrier for number changes.',
-  devicecode: 'Block the device code flow with Conditional Access except for the devices that need it, alert on device code sign-ins, and teach people that a sign-in code never arrives by email or chat.',
-  consent: 'Turn off user consent, or allow it only for verified publishers and low-risk permissions, with an admin approval workflow for the rest. Review and revoke app permissions regularly.',
-  cookie: 'Sessions bound to the device (token protection, DPoP), short session lifetimes, continuous access evaluation to cut sessions when risk changes, and endpoint protection against infostealers.',
-  qr: 'The same as for phishing with a proxy: passkeys. Also filters that read QR codes in email.',
+  reuse:
+    'Any second factor, or a passkey. Check new and existing passwords against lists of breached passwords, as NIST SP 800-63B requires, and detect credential stuffing: many failed sign-ins for many accounts from rotating IP addresses.',
+  aitm:
+    'Authenticators bound to the site’s origin, so a copy of the page cannot use them: passkeys or FIDO2 security keys, or certificate-based authentication such as smart cards. Remove the weaker methods for those users, or the proxy will simply ask for one of them instead.',
+  fatigue:
+    'Number matching or a code shown on the sign-in screen, a limit on approval requests per minute with a temporary lock, the application, location and IP address shown in each request, and a “this wasn’t me” button that blocks the attempt and alerts the security team.',
+  simswap:
+    'Do not use SMS or voice calls as a factor: NIST SP 800-63B classes them as restricted. Use an authenticator app or a passkey, and ask the carrier for a PIN before the number can be moved.',
+  devicecode:
+    'In the device authorization grant (RFC 8628) nothing links the screen that shows the code to the person who types it. Turn the grant off for every client that does not need it, allow it only for known device clients or networks in the identity provider’s access policies, show the requesting application and location on the code page, and alert on device code sign-ins.',
+  consent:
+    'People should not be able to give third-party OAuth applications access to company data on their own. Limit user consent to verified publishers and low-risk scopes such as openid, profile and email, send everything else to an administrator for approval, never let unreviewed applications get offline_access or mail and file scopes, and regularly review granted consents and revoke their refresh tokens.',
+  cookie:
+    'Bind the session to the device, so a copied cookie is useless anywhere else: Device Bound Session Credentials (DBSC) for browser sessions, DPoP or mutual TLS for tokens. Keep sessions short, re-evaluate risk during the session and revoke it through shared signals (OpenID CAEP), and protect computers against infostealers.',
+  qr: 'The same as for phishing with a proxy: authenticators bound to the origin, such as passkeys. Mail filters that decode QR codes and treat them as links close the gap on managed phones.',
 };
 
 export const NO_METHOD = 'No sign-in method stops this attack. What does';

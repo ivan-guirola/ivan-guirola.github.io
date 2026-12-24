@@ -44,7 +44,7 @@ await scenario('a passkey stops the proxy, but not device code phishing', async 
   assert.equal(await pick(page, 'aitm', 'passkey'), 'Attack stopped');
   assert.match(await page.innerText(ma('because')), /tied to the real address/);
   assert.equal(await pick(page, 'devicecode', 'passkey'), 'Account taken over');
-  assert.match(await page.innerText(ma('defence')), /device code flow/);
+  assert.match(await page.innerText(ma('defence')), /RFC 8628/);
   assert.match(await page.innerText(ma('defence-line')), /^No sign-in method stops this attack/);
   await pick(page, 'aitm', 'sms');
   assert.match(await page.innerText(ma('defence-line')), /^What stops it/);
