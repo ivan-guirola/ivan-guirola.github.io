@@ -5,16 +5,23 @@ import { routes } from '../data/nav';
 
 const t = {
   title: 'Token debugger',
-  description: 'Paste a JWT or a SAML message and see what it contains, who issued it and whether it is still valid. It is analysed in your browser.',
-  lead: 'Paste a JWT or a SAML message and see what it says: who issued it, who it is for and whether it is still valid. It is analysed in your browser and nothing is sent anywhere.',
+  description:
+    'Paste a JWT or a SAML message and see what it contains, who issued it and whether it is still valid. SAML signatures are checked against the identity provider certificate, signature wrapping included.',
+  lead: 'Paste a JWT or a SAML message and see what it says: who issued it, who it is for and whether it is still valid. For SAML it also checks the signature against the identity provider’s certificate and spots signature wrapping. It is analysed in your browser and nothing is sent anywhere.',
   back: 'All projects',
   label: 'Token, SAML message or a URL that contains one',
   sampleJwt: 'Sample JWT',
   sampleSaml: 'Sample SAML',
+  sampleChanged: 'SAML changed after signing',
+  sampleWrapped: 'SAML with signature wrapping',
   clear: 'Clear',
   summary: 'Summary',
   claims: 'Data it contains',
   raw: 'Full content',
+  signature: 'Signature',
+  trustLabel: 'Certificate the application trusts',
+  trustHint:
+    'Paste the identity provider’s signing certificate or its metadata. Without it, the signature is checked against the certificate inside the message, and anyone can put their own certificate there.',
   client: {
     hint: 'Paste something above or try a sample.',
     unknown: 'This text is not recognised as a JWT or a SAML message.',
@@ -48,6 +55,62 @@ const t = {
       status: 'Status',
       encrypted: 'Encrypted',
       encoding: 'Received as',
+      check: 'Signature check',
+    },
+    sig: {
+      failed: ' The signature check failed.',
+      trustError: 'This is not a certificate, or SAML metadata with a signing certificate.',
+      verdicts: {
+        valid: 'Valid signature, made with the certificate the application trusts.',
+        embeddedOnly:
+          'The signature matches the certificate inside the message. That only shows nothing changed after signing, because anyone can sign with their own certificate. Paste the identity provider’s certificate to check who signed it.',
+        noKey: 'The content has not changed since it was signed, but there is no certificate to check the signature with.',
+        unchecked: 'The signature uses a transform or an algorithm this tool does not check.',
+        invalid: 'The signature does not match the certificate.',
+        changed: 'The content was changed after it was signed.',
+        wrapped: 'Signature wrapping. The signature itself is valid, but it covers different content from what an application would read.',
+        unsigned: 'The XML carries no signature.',
+        unsignedUrl: 'The XML carries no signature. With the redirect binding the signature travels in the URL, which this tool does not check.',
+      },
+      short: {
+        valid: 'Valid, checked against your certificate',
+        embeddedOnly: 'Matches only the certificate inside the message',
+        noKey: 'Not checked, no certificate',
+        unchecked: 'Not checked',
+        invalid: 'Does not match the certificate',
+        changed: 'Content changed after signing',
+        wrapped: 'Signature wrapping',
+        unsigned: 'Not signed',
+        unsignedUrl: 'Signed in the URL, not checked here',
+      },
+      covers: { assertion: 'On the assertion “{id}”', message: 'On the whole {element} “{id}”' },
+      fields: { algorithm: 'Algorithm', content: 'Content', signature: 'Signature' },
+      digest: { ok: 'Unchanged since it was signed', changed: 'Changed after it was signed', unchecked: 'Not checked' },
+      keys: {
+        trusted: { ok: 'Matches the certificate you gave', invalid: 'Does not match the certificate you gave' },
+        embedded: { ok: 'Matches the certificate inside the message', invalid: 'Does not match the certificate inside the message' },
+      },
+      noKey: 'Not checked, there is no certificate',
+      notChecked: 'Not checked',
+      fingerprint: 'SHA-256 fingerprint {value}',
+      problems: {
+        duplicateId: 'Two elements share the ID this signature points to, so the signature and the application can end up reading different ones.',
+        notEnveloped: 'The signature points to an element that does not contain it. This is how signature wrapping hides the signed original.',
+        referenceCount: 'A SAML signature must point to exactly one element.',
+        referenceNotId: 'A SAML signature must point to the ID of the element it signs.',
+        missingTarget: 'No element has the ID this signature points to.',
+        transform: 'It uses a transform SAML does not allow.',
+        canonicalization: 'It does not use exclusive canonicalization, the only form this tool checks.',
+        algorithm: 'It uses an algorithm this tool does not know.',
+        weakAlgorithm: 'It uses SHA-1, which is no longer safe for signatures. The identity provider should move to SHA-256.',
+      },
+      findings: {
+        multipleAssertions: 'The response carries {count} assertions. A normal response has one.',
+        unsignedRead: 'The first assertion, “{id}”, is not covered by any signature, and many applications read the first one.',
+        comment:
+          'The {element} contains an XML comment. Signatures ignore comments, so some libraries read only the text before it: “{before}”.',
+        embeddedDiffers: 'The message carries a different certificate from the one you gave. The check uses yours.',
+      },
     },
     values: {
       jwt: 'JWT',
@@ -59,9 +122,9 @@ const t = {
         Assertion: 'SAML assertion',
       },
       signaturePresent: 'Signed (not checked here)',
-      signedMessage: 'Signed message (not checked here)',
-      signedAssertion: 'Signed assertion (not checked here)',
-      signedBoth: 'Signed message and assertion (not checked here)',
+      signedMessage: 'Signed message',
+      signedAssertion: 'Signed assertion',
+      signedBoth: 'Signed message and assertion',
       unsigned: 'Not signed',
       encrypted: 'The assertion is encrypted and cannot be read without the key',
       encodings: { xml: 'XML', base64: 'Base64', deflate: 'Compressed and Base64' },
@@ -83,6 +146,8 @@ const t = {
     <div class="debugger-buttons">
       <button class="btn quiet" type="button" data-db="sample-jwt">{t.sampleJwt}</button>
       <button class="btn quiet" type="button" data-db="sample-saml">{t.sampleSaml}</button>
+      <button class="btn quiet" type="button" data-db="sample-changed">{t.sampleChanged}</button>
+      <button class="btn quiet" type="button" data-db="sample-wrapped">{t.sampleWrapped}</button>
       <button class="btn quiet" type="button" data-db="clear">{t.clear}</button>
     </div>
 
@@ -91,6 +156,15 @@ const t = {
     <div data-db="output" hidden>
       <h2>{t.summary}</h2>
       <dl class="facts" data-db="summary"></dl>
+      <section class="db-sig" data-db="sig-block" hidden>
+        <h2>{t.signature}</h2>
+        <p class="status" data-db="sig-verdict" role="status"></p>
+        <label for="db-trust">{t.trustLabel}</label>
+        <p class="fine" id="db-trust-hint">{t.trustHint}</p>
+        <textarea id="db-trust" data-db="trust" aria-describedby="db-trust-hint" spellcheck="false" autocomplete="off"></textarea>
+        <p class="status" data-db="trust-error" data-state="error" hidden></p>
+        <div data-db="sig-details"></div>
+      </section>
       <div data-db="claims-block">
         <h2>{t.claims}</h2>
         <dl class="facts" data-db="claims"></dl>
@@ -110,9 +184,11 @@ const t = {
   import { detect, type Detected } from '../lib/debugger/detect';
   import { decodeJwt, inspectJwt } from '../lib/debugger/jwt';
   import { formatXml, parseSaml, samlValidity } from '../lib/debugger/saml';
+  import { checkSignatures, trustedCertificates, type SignatureCheck, type SignatureReport } from '../lib/debugger/xmldsig';
+  import { samlSamples } from '../lib/debugger/sample';
   import { toBase64Url } from '../lib/webauthn/bytes';
 
-  type State = 'ok' | 'error' | '';
+  type State = 'ok' | 'error' | 'warn' | '';
   type Row = [label: string, value: string | undefined];
 
   const text = JSON.parse(document.getElementById('db-text')!.textContent!);
@@ -125,6 +201,23 @@ const t = {
   const claimsBlock = el('claims-block');
   const claimsList = el('claims');
   const raw = el('raw');
+  const sigBlock = el('sig-block');
+  const sigVerdict = el('sig-verdict');
+  const trust = el<HTMLTextAreaElement>('trust');
+  const trustError = el('trust-error');
+  const sigDetails = el('sig-details');
+
+  const make = <K extends keyof HTMLElementTagNameMap>(tag: K, content?: string, className?: string) => {
+    const node = document.createElement(tag);
+    if (content !== undefined) node.textContent = content;
+    if (className) node.className = className;
+    return node;
+  };
+  const listOf = (items: string[]) => {
+    const list = make('ul', undefined, 'findings');
+    list.append(...items.map((item) => make('li', item)));
+    return list;
+  };
 
   const lang = document.documentElement.lang;
   const dateFormat = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' });
@@ -198,8 +291,66 @@ const t = {
     );
   }
 
-  function showSaml(found: Extract<Detected, { kind: 'saml' }>) {
+  const SIGNATURE_STATE: Record<string, State> = {
+    valid: 'ok',
+    embeddedOnly: 'warn',
+    noKey: 'warn',
+    unchecked: 'warn',
+    unsignedUrl: 'warn',
+    invalid: 'error',
+    changed: 'error',
+    wrapped: 'error',
+    unsigned: '',
+  };
+
+  function signatureText(check: SignatureCheck) {
+    if (check.signature === 'unchecked') return check.key === 'none' && check.digest !== 'unchecked' ? text.sig.noKey : text.sig.notChecked;
+    const base = text.sig.keys[check.key][check.signature];
+    return check.fingerprint ? `${base}. ${fill(text.sig.fingerprint, { value: check.fingerprint })}` : base;
+  }
+
+  function renderSignature(report: SignatureReport, key: string, type: string) {
+    sigBlock.hidden = false;
+    sigVerdict.textContent = text.sig.verdicts[key];
+    sigVerdict.dataset.state = key === 'unsigned' && type === 'Response' ? 'warn' : SIGNATURE_STATE[key];
+
+    const findings = report.findings.map((finding) =>
+      fill(text.sig.findings[finding.code], Object.fromEntries(Object.entries(finding).map(([name, value]) => [name, String(value)]))),
+    );
+    const blocks = report.checks.map((check) => {
+      const block = make('div', undefined, 'db-sig-item');
+      const element = text.values.kinds[check.element] ?? check.element;
+      block.append(make('h3', fill(text.sig.covers[check.covers], { id: check.id ?? '', element })));
+      const facts = make('dl', undefined, 'facts');
+      renderRows(facts, [
+        [text.sig.fields.algorithm, check.algorithm],
+        [text.sig.fields.content, text.sig.digest[check.digest]],
+        [text.sig.fields.signature, signatureText(check)],
+      ]);
+      block.append(facts);
+      if (check.problems.length > 0) block.append(listOf(check.problems.map((problem) => text.sig.problems[problem])));
+      return block;
+    });
+    sigDetails.replaceChildren(...(findings.length > 0 ? [listOf(findings)] : []), ...blocks);
+  }
+
+  async function showSaml(found: Extract<Detected, { kind: 'saml' }>, current: number) {
     const saml = parseSaml(found.xml);
+    let trusted: string[] = [];
+    let trustFailed = false;
+    try {
+      trusted = trustedCertificates(trust.value);
+    } catch {
+      trustFailed = true;
+    }
+    const report = await checkSignatures(found.xml, trusted);
+    if (current !== run) return;
+    trustError.hidden = !trustFailed;
+    trustError.textContent = trustFailed ? text.sig.trustError : '';
+    const viaUrl = report.verdict === 'unsigned' && found.encoding === 'deflate' && /[?&]Signature=/.test(input.value);
+    const signatureKey = viaUrl ? 'unsignedUrl' : report.verdict;
+    const broken = report.verdict === 'invalid' || report.verdict === 'changed' || report.verdict === 'wrapped';
+
     const validity = samlValidity(saml, Date.now());
     const failed = saml.status !== undefined && saml.status !== 'Success';
 
@@ -210,9 +361,12 @@ const t = {
     if (!failed && (validity === 'notYetValid' || (validity !== 'noWindow' && saml.notOnOrAfter))) {
       message += fill(text.saml[validity], { when: relative(Date.parse(saml.notOnOrAfter ?? '') / 1000) });
     }
-    setVerdict(message, failed || validity === 'expired' || validity === 'notYetValid' ? 'error' : 'ok');
+    if (broken) message += text.sig.failed;
+    setVerdict(message, failed || broken || validity === 'expired' || validity === 'notYetValid' ? 'error' : 'ok');
 
-    const { message: signedMessage, assertion: signedAssertion } = saml.signed;
+    // From the signatures actually found, not from the first assertion, which wrapping can replace with an unsigned one.
+    const signedMessage = report.checks.some((check) => check.covers === 'message');
+    const signedAssertion = report.checks.some((check) => check.covers === 'assertion');
     const signature =
       signedMessage && signedAssertion
         ? text.values.signedBoth
@@ -235,12 +389,14 @@ const t = {
         [text.fields.notBefore, isoMoment(saml.notBefore)],
         [text.fields.expiresAt, isoMoment(saml.notOnOrAfter)],
         [text.fields.signature, signature],
+        [text.fields.check, text.sig.short[signatureKey]],
         [text.fields.encrypted, saml.encrypted ? text.values.encrypted : undefined],
         [text.fields.encoding, text.values.encodings[found.encoding]],
       ],
       saml.attributes.map((item): Row => [item.name, item.values.join(', ')]),
       formatXml(found.xml),
     );
+    renderSignature(report, signatureKey, saml.type);
   }
 
   let run = 0;
@@ -255,9 +411,13 @@ const t = {
     const found = await detect(value);
     if (current !== run) return;
     try {
-      if (found.kind === 'jwt') return showJwt(found.token);
-      if (found.kind === 'saml') return showSaml(found);
+      if (found.kind === 'jwt') {
+        sigBlock.hidden = true;
+        return showJwt(found.token);
+      }
+      if (found.kind === 'saml') return await showSaml(found, current);
     } catch {}
+    if (current !== run) return;
     output.hidden = true;
     setVerdict(text.unknown, 'error');
   }
@@ -279,10 +439,10 @@ const t = {
     return `${part(header)}.${part(payload)}.${toBase64Url(crypto.getRandomValues(new Uint8Array(64)))}`;
   }
 
-  function sampleSaml() {
-    const iso = (offset: number) => new Date(Date.now() + offset * 1000).toISOString().replace(/\.\d+Z$/, 'Z');
-    const xml = `<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="_resp1" Version="2.0" IssueInstant="${iso(0)}" Destination="https://app.example.com/saml/acs"><saml:Issuer>https://login.example.com</saml:Issuer><samlp:Status><samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"/></samlp:Status><saml:Assertion ID="_assert1" Version="2.0" IssueInstant="${iso(0)}"><saml:Issuer>https://login.example.com</saml:Issuer><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#"><ds:SignatureValue>ZGVtbw==</ds:SignatureValue></ds:Signature><saml:Subject><saml:NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress">ana@example.com</saml:NameID></saml:Subject><saml:Conditions NotBefore="${iso(-60)}" NotOnOrAfter="${iso(300)}"><saml:AudienceRestriction><saml:Audience>https://app.example.com</saml:Audience></saml:AudienceRestriction></saml:Conditions><saml:AttributeStatement><saml:Attribute Name="email"><saml:AttributeValue>ana@example.com</saml:AttributeValue></saml:Attribute><saml:Attribute Name="name"><saml:AttributeValue>Ana García</saml:AttributeValue></saml:Attribute><saml:Attribute Name="roles"><saml:AttributeValue>user</saml:AttributeValue><saml:AttributeValue>editor</saml:AttributeValue></saml:Attribute></saml:AttributeStatement></saml:Assertion></samlp:Response>`;
-    return btoa(String.fromCharCode(...new TextEncoder().encode(xml)));
+  async function loadSaml(kind: 'signed' | 'changed' | 'wrapped') {
+    const samples = await samlSamples();
+    trust.value = samples.certificate;
+    load(btoa(String.fromCharCode(...new TextEncoder().encode(samples[kind]))));
   }
 
   function load(value: string) {
@@ -296,9 +456,16 @@ const t = {
     timer = window.setTimeout(analyse, 150);
   });
   el('sample-jwt').addEventListener('click', () => load(sampleJwt()));
-  el('sample-saml').addEventListener('click', () => load(sampleSaml()));
+  el('sample-saml').addEventListener('click', () => loadSaml('signed'));
+  el('sample-changed').addEventListener('click', () => loadSaml('changed'));
+  el('sample-wrapped').addEventListener('click', () => loadSaml('wrapped'));
   el('clear').addEventListener('click', () => {
+    trust.value = '';
     load('');
     input.focus();
+  });
+  trust.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = window.setTimeout(analyse, 150);
   });
 </script>

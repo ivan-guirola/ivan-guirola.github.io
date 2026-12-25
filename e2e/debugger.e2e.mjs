@@ -86,6 +86,64 @@ await scenario('clear empties the input and hides the result', '/tools/debugger/
   assert.equal(await page.isHidden(db('output')), true);
 });
 
+const signatureVerdict = async (page, state) => {
+  await page.waitForSelector(`${db('sig-verdict')}[data-state="${state}"]`);
+  return page.innerText(db('sig-verdict'));
+};
+
+await scenario('the sample SAML signature is checked against the identity provider certificate', '/tools/debugger/', async (page) => {
+  await page.click(db('sample-saml'));
+  assert.match(await signatureVerdict(page, 'ok'), /Valid signature/);
+  assert.match(await verdict(page, 'ok'), /Successful sign-in/);
+  assert.match(await page.inputValue(db('trust')), /^MII/);
+  const details = await page.innerText(db('sig-details'));
+  assert.match(details, /On the assertion “_assert1”/);
+  assert.match(details, /ECDSA with SHA-256/);
+  assert.match(details, /Unchanged since it was signed/);
+  assert.match(details, /Matches the certificate you gave\. SHA-256 fingerprint [0-9A-F]{2}:/);
+  assert.match(await page.innerText(db('summary')), /Valid, checked against your certificate/);
+});
+
+await scenario('without a trusted certificate only the embedded one is vouched for', '/tools/debugger/', async (page) => {
+  await page.click(db('sample-saml'));
+  await signatureVerdict(page, 'ok');
+  await page.fill(db('trust'), '');
+  assert.match(await signatureVerdict(page, 'warn'), /anyone can sign with their own certificate/);
+});
+
+await scenario('a SAML response changed after signing fails the check', '/tools/debugger/', async (page) => {
+  await page.click(db('sample-changed'));
+  assert.match(await verdict(page, 'error'), /signature check failed/);
+  assert.match(await signatureVerdict(page, 'error'), /changed after it was signed/);
+  assert.match(await page.innerText(db('summary')), /admin@example\.com/);
+});
+
+await scenario('signature wrapping is caught even though the signature is valid', '/tools/debugger/', async (page) => {
+  await page.click(db('sample-wrapped'));
+  assert.match(await verdict(page, 'error'), /signature check failed/);
+  assert.match(await signatureVerdict(page, 'error'), /Signature wrapping/);
+  const details = await page.innerText(db('sig-details'));
+  assert.match(details, /carries 2 assertions/);
+  assert.match(details, /“_forged”, is not covered by any signature/);
+  assert.match(details, /Matches the certificate you gave/);
+});
+
+await scenario('text that is not a certificate is reported', '/tools/debugger/', async (page) => {
+  await page.click(db('sample-saml'));
+  await signatureVerdict(page, 'ok');
+  await page.fill(db('trust'), 'not a certificate');
+  await page.waitForSelector(`${db('trust-error')}:not([hidden])`);
+  assert.match(await signatureVerdict(page, 'warn'), /certificate inside the message/);
+});
+
+await scenario('a JWT hides the SAML signature section', '/tools/debugger/', async (page) => {
+  await page.click(db('sample-saml'));
+  await signatureVerdict(page, 'ok');
+  await page.click(db('sample-jwt'));
+  await verdict(page, 'ok');
+  assert.equal(await page.isHidden(db('sig-block')), true);
+});
+
 await browser.close();
 console.log(results.join('\n'));
 console.log(`\n${results.filter((r) => r.startsWith('PASS')).length}/${results.length} scenarios passed`);

@@ -1,0 +1,100 @@
+[
+  {
+    "name": "nested default namespaces and an empty reset",
+    "xml": "<a:root xmlns:a=\"urn:a\" xmlns:b=\"urn:b\" xmlns=\"urn:d\" z=\"1\" b:y=\"2\" a:x=\"3\"><child attr=\"v\"><inner xmlns=\"\"><x/></inner></child><b:other/></a:root>",
+    "apex": "root",
+    "prefixes": [],
+    "comments": false,
+    "expected": "<a:root xmlns:a=\"urn:a\" xmlns:b=\"urn:b\" z=\"1\" a:x=\"3\" b:y=\"2\"><child xmlns=\"urn:d\" attr=\"v\"><inner xmlns=\"\"><x></x></inner></child><b:other></b:other></a:root>"
+  },
+  {
+    "name": "a subtree takes its namespaces from ancestors",
+    "xml": "<a:root xmlns:a=\"urn:a\" xmlns:b=\"urn:b\" xmlns=\"urn:d\" z=\"1\" b:y=\"2\" a:x=\"3\"><child attr=\"v\"><inner xmlns=\"\"><x/></inner></child><b:other/></a:root>",
+    "apex": "child",
+    "prefixes": [],
+    "comments": false,
+    "expected": "<child xmlns=\"urn:d\" attr=\"v\"><inner xmlns=\"\"><x></x></inner></child>"
+  },
+  {
+    "name": "escaping in text and attributes",
+    "xml": "<r a=\"&quot;&lt;&amp;&#9;&#10;&#13;'&gt;\">t &amp; &lt; &gt; \"' &#13;<![CDATA[<x>&]]></r>",
+    "apex": "r",
+    "prefixes": [],
+    "comments": false,
+    "expected": "<r a=\"&quot;&lt;&amp;&#x9;&#xA;&#xD;'>\">t &amp; &lt; &gt; \"' &#xD;&lt;x&gt;&amp;</r>"
+  },
+  {
+    "name": "comments and processing instructions",
+    "xml": "<r><!--c--><?pi data?><?pi2?>x</r>",
+    "apex": "r",
+    "prefixes": [],
+    "comments": false,
+    "expected": "<r><?pi data?><?pi2?>x</r>"
+  },
+  {
+    "name": "comments kept on request",
+    "xml": "<r><!--c--><?pi data?><?pi2?>x</r>",
+    "apex": "r",
+    "prefixes": [],
+    "comments": true,
+    "expected": "<r><!--c--><?pi data?><?pi2?>x</r>"
+  },
+  {
+    "name": "unused declarations are dropped",
+    "xml": "<r xmlns:xs=\"urn:xs\" xmlns:unused=\"urn:u\"><v type=\"xs:string\"/></r>",
+    "apex": "r",
+    "prefixes": [],
+    "comments": false,
+    "expected": "<r><v type=\"xs:string\"></v></r>"
+  },
+  {
+    "name": "inclusive prefixes are kept",
+    "xml": "<r xmlns:xs=\"urn:xs\" xmlns:unused=\"urn:u\"><v type=\"xs:string\"/></r>",
+    "apex": "r",
+    "prefixes": [
+      "xs"
+    ],
+    "comments": false,
+    "expected": "<r xmlns:xs=\"urn:xs\"><v type=\"xs:string\"></v></r>"
+  },
+  {
+    "name": "redundant and changed declarations",
+    "xml": "<a:r xmlns:a=\"urn:a\"><a:c xmlns:a=\"urn:a\"/><a:d xmlns:a=\"urn:other\"/></a:r>",
+    "apex": "r",
+    "prefixes": [],
+    "comments": false,
+    "expected": "<a:r xmlns:a=\"urn:a\"><a:c></a:c><a:d xmlns:a=\"urn:other\"></a:d></a:r>"
+  },
+  {
+    "name": "attribute order",
+    "xml": "<r xmlns:b=\"urn:b\" xmlns:a=\"urn:a\" b:z=\"1\" a:z=\"2\" z=\"3\" a=\"4\"/>",
+    "apex": "r",
+    "prefixes": [],
+    "comments": false,
+    "expected": "<r xmlns:a=\"urn:a\" xmlns:b=\"urn:b\" a=\"4\" z=\"3\" a:z=\"2\" b:z=\"1\"></r>"
+  },
+  {
+    "name": "xml:lang is an ordinary attribute",
+    "xml": "<r xml:lang=\"en\" xmlns:a=\"urn:a\" a:k=\"1\"><c/></r>",
+    "apex": "r",
+    "prefixes": [],
+    "comments": false,
+    "expected": "<r xmlns:a=\"urn:a\" xml:lang=\"en\" a:k=\"1\"><c></c></r>"
+  },
+  {
+    "name": "xml:lang is not inherited by a subtree",
+    "xml": "<r xml:lang=\"en\"><c/></r>",
+    "apex": "c",
+    "prefixes": [],
+    "comments": false,
+    "expected": "<c></c>"
+  },
+  {
+    "name": "whitespace is kept",
+    "xml": "<r>\n  <c>  x  </c>\n</r>",
+    "apex": "r",
+    "prefixes": [],
+    "comments": false,
+    "expected": "<r>\n  <c>  x  </c>\n</r>"
+  }
+]

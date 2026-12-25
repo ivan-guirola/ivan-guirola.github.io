@@ -113,6 +113,29 @@ export function parseCertificate(text: string): Certificate {
   }
 }
 
+export interface PublicKey {
+  /** The DER-encoded SubjectPublicKeyInfo, ready for WebCrypto's importKey('spki'). */
+  spki: Uint8Array;
+  type: 'RSA' | 'EC' | 'other';
+  curve?: string;
+}
+
+/** The public key inside a certificate, so a signature can be checked against it. */
+export function publicKey(text: string): PublicKey {
+  try {
+    const bytes = toBytes(text);
+    const fields = read(bytes, 0).children[0].children;
+    const info = (fields[0].tag === 0xa0 ? fields.slice(1) : fields)[5];
+    const [algorithm] = info.children;
+    const id = hex(algorithm.children[0].content);
+    if (id === RSA) return { spki: info.raw, type: 'RSA' };
+    if (id === EC) return { spki: info.raw, type: 'EC', curve: CURVES[hex(algorithm.children[1]?.content ?? new Uint8Array())] };
+    return { spki: info.raw, type: 'other' };
+  } catch {
+    throw new Error('Not a certificate');
+  }
+}
+
 export function certificateStatus(certificate: Certificate, now: number, soonDays = 30): CertificateStatus {
   if (now < certificate.notBefore) return 'notYetValid';
   if (now >= certificate.notAfter) return 'expired';

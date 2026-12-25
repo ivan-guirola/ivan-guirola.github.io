@@ -1242,6 +1242,28 @@ body:has(.project-note, .page-head .fine) .disclaimer {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.db-sig > label {
+  display: block;
+  margin-top: 1.25rem;
+  font-weight: 550;
+}
+.db-sig > .fine {
+  margin: 0.2rem 0 0.6rem;
+}
+.debugger .db-sig textarea {
+  min-height: 5.5rem;
+}
+.db-sig h3 {
+  margin: 1.75rem 0 0.8rem;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.db-sig .findings {
+  margin: 1.25rem 0 0;
+}
+.db-sig-item .findings {
+  margin-top: 0.8rem;
+}
 
 .picker {
   max-width: 54rem;
