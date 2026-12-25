@@ -1,0 +1,378 @@
+---
+import Base from '../layouts/Base.astro';
+import ProjectNav from '../components/ProjectNav.astro';
+import { routes } from '../data/nav';
+
+const EVENTS = ['sessionRevoked', 'credentialChange', 'deviceCompliance', 'accountDisabled'] as const;
+const ATTEMPTS = ['forged', 'replayed', 'otherAudience'] as const;
+const TICKS = ['10:00', '13:00', '16:00', '19:00', '22:00'];
+
+const t = {
+  title: 'Shared Signals and CAEP',
+  description:
+    'Laura is signed in to four apps when something goes wrong. See how long each app keeps her signed in with and without the OpenID Shared Signals Framework, and the CAEP and RISC events the identity provider sends.',
+  lead: 'Laura is signed in to four apps when something goes wrong. Without shared signals, each app keeps her signed in until its own session runs out. With them, the identity provider sends a signed event to every app that listens, and each app can end her session within seconds.',
+  back: 'All projects',
+  happens: 'What happens at 10:00',
+  events: {
+    sessionRevoked: 'Session cookie stolen',
+    credentialChange: 'Password phished',
+    deviceCompliance: 'Laptop not compliant',
+    accountDisabled: 'She leaves the company',
+  },
+  signals: 'Shared signals',
+  onOff: { on: 'On', off: 'Off' },
+  timelineTitle: 'How long each app keeps her signed in',
+  timelineNote: 'Laura signed in to the four apps at 9:00. Each bar runs from the event at 10:00 to the moment the app ends her session.',
+  eventTitle: 'The event Mail receives',
+  offNote: 'With shared signals off, the identity provider sends nothing, so there is no event to show.',
+  setNote:
+    'A Security Event Token (RFC 8417) is a signed JWT with typ secevent+jwt. SSF forbids the sub and exp claims, so an app cannot mistake it for an ID token or an access token. Each app gets its own copy, with its own aud and jti and the same txn.',
+  checked: 'What Mail checks before acting',
+  travelled: 'What travelled',
+  stream: 'Mail’s stream, as the identity provider keeps it',
+  abuseTitle: 'Try to abuse it',
+  abuseLead:
+    'Anyone who can reach Mail’s endpoint could post a fake event to sign people out, or replay a real one. These are the checks that stop it.',
+  attempts: { forged: 'Send a forged event', replayed: 'Send the same event again', otherAudience: 'Send CRM’s event to Mail' },
+  notes: [
+    'SSF 1.0, CAEP 1.0 and RISC 1.0 have been OpenID Final Specifications since September 2025. CAEP says what changed, and each app decides what to do about it.',
+    'Ending the session in an app does not cancel the access tokens the app already gave its APIs. Keep those short, or have the APIs receive the events too.',
+    'An app only gets events after it sets up a stream with the identity provider: which events it wants, about which users, and whether they arrive by push or poll.',
+    'Push reaches the app in seconds but needs an endpoint the identity provider can call. Poll works from behind a firewall, at the cost of waiting for the next poll.',
+  ],
+  client: {
+    apps: { mail: 'Mail', crm: 'CRM', expenses: 'Expenses', hr: 'HR portal' },
+    deliveries: { push: 'Receives by push', poll: 'Polls every 5 minutes', none: 'Does not receive signals' },
+    why: {
+      sessionRevoked:
+        'The identity provider sees Laura’s session used from two countries within ten minutes and revokes it. It sends session-revoked, a CAEP event.',
+      credentialChange:
+        'Laura types her password into a phishing page and the attacker signs in. She resets it, and the identity provider sends credential-change, a CAEP event.',
+      deviceCompliance:
+        'Someone turns off disk encryption on Laura’s laptop. Device management marks it as not compliant, and the identity provider sends device-compliance-change, a CAEP event.',
+      accountDisabled: 'Laura leaves the company and HR closes her account. The identity provider sends account-disabled, a RISC event.',
+    },
+    reaction: {
+      sessionRevoked: 'Each app that receives it ends her session.',
+      credentialChange: 'Each app that receives it ends the sessions started before the change, the attacker’s included.',
+      deviceCompliance: 'Each app that receives it ends the sessions on that laptop.',
+      accountDisabled: 'Each app that receives it ends all her sessions.',
+    },
+    verdictOn: '{count} of 4 apps end her session within {time}',
+    verdictOff: 'All four apps keep her signed in for at least {time}',
+    keptOn: '{apps} do not receive signals, so they keep her signed in for another {times}.',
+    keptOff: 'With signals off nothing is sent, and each app keeps her signed in until its own session runs out.',
+    and: ' and ',
+    units: { s: '{n} s', min: '{n} min', h: '{n} h' },
+    words: { s: '{n} seconds', min: '{n} minutes', h: '{n} hours' },
+    rows: { iss: 'Sent by', aud: 'For', sub_id: 'About', events: 'What happened', jti: 'Event ID', txn: 'Shared by every copy', iat: 'Issued' },
+    laptop: 'laptop {id}',
+    head: ['Check', 'Expected', 'Received'],
+    fields: {
+      signature: 'Signature',
+      typ: 'Type',
+      issuer: 'Issuer',
+      audience: 'Audience',
+      claims: 'Forbidden claims',
+      jti: 'Event ID',
+      event: 'Event',
+      subject: 'Subject',
+    },
+    labels: {
+      push: 'The identity provider pushes the event to Mail (RFC 8935).',
+      poll: 'At 10:03 CRM polls the identity provider and gets the event (RFC 8936).',
+      ack: 'At its next poll CRM acknowledges the event by its jti.',
+    },
+    request: 'Request',
+    response: 'Response',
+    statuses: { 200: 'OK', 202: 'Accepted', 400: 'Bad Request' },
+    results: {
+      forged: {
+        verdict: 'Rejected',
+        because: 'The event is signed with a key that is not in the identity provider’s JWKS, so Mail answers 400 with invalid_key.',
+      },
+      replayed: {
+        verdict: 'Ignored',
+        because: 'Mail has already handled this jti. It answers 202, so the identity provider does not send it again, and does nothing.',
+      },
+      otherAudience: {
+        verdict: 'Rejected',
+        because: 'The event is addressed to crm.example.com, so Mail answers 400 with invalid_audience.',
+      },
+    },
+  },
+};
+---
+
+<Base page="projects" title={t.title} description={t.description}>
+  <header class="page-head">
+    <p><a href={routes.projects}>{t.back}</a></p>
+    <h1>{t.title}</h1>
+    <p>{t.lead}</p>
+  </header>
+
+  <div class="ma ss">
+    <div class="ma-controls">
+      <div>
+        <p class="sc-label" id="ss-event">{t.happens}</p>
+        <div class="filter" role="group" aria-labelledby="ss-event">
+          {EVENTS.map((event, i) => <button type="button" data-event={event} aria-pressed={String(i === 0)}>{t.events[event]}</button>)}
+        </div>
+      </div>
+      <div>
+        <p class="sc-label" id="ss-signals">{t.signals}</p>
+        <div class="filter" role="group" aria-labelledby="ss-signals">
+          <button type="button" data-enabled="true" aria-pressed="true">{t.onOff.on}</button>
+          <button type="button" data-enabled="false" aria-pressed="false">{t.onOff.off}</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ma-outcome" data-ss="outcome">
+      <p class="ma-verdict" data-ss="verdict"></p>
+      <p data-ss="because"></p>
+    </div>
+
+    <h2>{t.timelineTitle}</h2>
+    <p class="fine">{t.timelineNote}</p>
+    <div class="ss-timeline">
+      <div data-ss="lanes" aria-live="polite"></div>
+      <div class="ss-lane ss-axis" aria-hidden="true">
+        <span></span>
+        <span class="ss-ticks">{TICKS.map((tick) => <span>{tick}</span>)}</span>
+      </div>
+    </div>
+
+    <h2>{t.eventTitle}</h2>
+    <p class="fine" data-ss="off-note" hidden>{t.offNote}</p>
+    <div class="ss-event" data-ss="on-only">
+      <div class="ss-set">
+        <div data-ss="ticket"></div>
+        <pre data-ss="payload"></pre>
+      </div>
+      <p class="fine">{t.setNote}</p>
+
+      <details class="tech">
+        <summary>{t.checked}</summary>
+        <div class="rx-table" data-ss="checks"></div>
+      </details>
+      <details class="te-wire">
+        <summary>{t.travelled}</summary>
+        <ol class="sc-calls" data-ss="calls"></ol>
+      </details>
+      <details class="tech">
+        <summary>{t.stream}</summary>
+        <pre data-ss="stream"></pre>
+      </details>
+
+      <h2>{t.abuseTitle}</h2>
+      <p>{t.abuseLead}</p>
+      <div class="filter" role="group" aria-label={t.abuseTitle}>
+        {ATTEMPTS.map((attempt) => <button type="button" data-attempt={attempt} aria-pressed="false">{t.attempts[attempt]}</button>)}
+      </div>
+      <div class="ss-attempt" data-ss="attempt" aria-live="polite" hidden></div>
+    </div>
+
+    <div class="su-notes">{t.notes.map((note) => <p class="fine">{note}</p>)}</div>
+  </div>
+
+  <script type="application/json" id="ss-text" set:html={JSON.stringify(t.client)} />
+  <ProjectNav current="shared-signals" />
+</Base>
+
+<script>
+  import { decodeJwt } from '../lib/jose';
+  import { APPS, startSignals, streamOf, type AttemptId, type Call, type Check, type EventId, type Lane, type SignalsSession } from '../lib/signals/signals';
+
+  const text = JSON.parse(document.getElementById('ss-text')!.textContent!);
+  const el = (name: string) => document.querySelector<HTMLElement>(`[data-ss="${name}"]`)!;
+  const make = <K extends keyof HTMLElementTagNameMap>(tag: K, content?: string, className?: string) => {
+    const node = document.createElement(tag);
+    if (content !== undefined) node.textContent = content;
+    if (className) node.className = className;
+    return node;
+  };
+  const fill = (template: string, vars: Record<string, string>) => template.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? '');
+  const SCALE = 12 * 3600;
+  const eventButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-event]')];
+  const enabledButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-enabled]')];
+  const attemptButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-attempt]')];
+  let event: EventId = 'sessionRevoked';
+  let enabled = true;
+  let session: SignalsSession | undefined;
+  let run = 0;
+
+  function duration(seconds: number, units: Record<string, string> = text.units) {
+    if (seconds < 60) return fill(units.s, { n: String(seconds) });
+    if (seconds < 3600) return fill(units.min, { n: String(Math.round(seconds / 60)) });
+    return fill(units.h, { n: String(Math.round(seconds / 3600)) });
+  }
+  const joined = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')}${text.and}${items.at(-1)}`);
+
+  function lanes(items: Lane[]) {
+    return items.map((lane) => {
+      const row = make('div', undefined, 'ss-lane');
+      row.dataset.by = lane.by;
+      row.dataset.app = lane.app;
+      const app = make('p', undefined, 'ss-app');
+      app.append(make('strong', text.apps[lane.app]), make('span', text.deliveries[lane.delivery]));
+      const track = make('span', undefined, 'ss-track');
+      track.style.setProperty('--w', `${Math.min(100, (lane.endsAfter / SCALE) * 100)}%`);
+      track.append(make('span', undefined, 'ss-bar'), make('span', duration(lane.endsAfter), 'ss-time'));
+      row.append(app, track);
+      return row;
+    });
+  }
+
+  function ticket(set: string) {
+    const { payload } = decodeJwt(set);
+    const [type] = Object.keys(payload.events);
+    const device = payload.sub_id.device?.id;
+    const rows: [string, string][] = [
+      ['iss', payload.iss],
+      ['aud', payload.aud],
+      ['sub_id', [payload.sub_id.email ?? payload.sub_id.user?.email, device && fill(text.laptop, { id: device })].filter(Boolean).join(', ')],
+      ['events', type.split('/').pop()!],
+      ['jti', payload.jti],
+      ['txn', payload.txn],
+      ['iat', new Date(payload.iat * 1000).toISOString().slice(11, 19) + ' UTC'],
+    ];
+    const list = make('dl', undefined, 'te-ticket');
+    for (const [claim, value] of rows) {
+      const row = make('div');
+      row.dataset.claim = claim;
+      const label = make('dt', `${text.rows[claim]} `);
+      label.append(make('code', claim));
+      row.append(label, make('dd', value));
+      list.append(row);
+    }
+    return list;
+  }
+
+  function checksTable(checks: Check[]) {
+    const table = make('table', undefined, 'rx-checks');
+    const head = make('tr');
+    for (const cell of text.head) head.append(make('th', cell));
+    table.append(head);
+    for (const check of checks) {
+      const row = make('tr');
+      row.dataset.ok = String(check.ok);
+      const field = make('th', text.fields[check.field]);
+      field.scope = 'row';
+      const expected = make('td', check.expected.replace(/https:\/\//g, ''));
+      expected.dataset.label = text.head[1];
+      const actual = make('td', check.actual.replace(/https:\/\//g, ''));
+      actual.dataset.label = text.head[2];
+      row.append(field, expected, actual);
+      table.append(row);
+    }
+    return table;
+  }
+
+  function httpLines(call: Call) {
+    const url = new URL(call.url);
+    const request = [`${call.method} ${url.pathname} HTTP/1.1`, `Host: ${url.host}`];
+    for (const [key, value] of Object.entries(call.headers)) request.push(`${key}: ${value}`);
+    request.push('', typeof call.body === 'string' ? call.body : JSON.stringify(call.body, null, 2));
+    const response = [`HTTP/1.1 ${call.status} ${text.statuses[call.status] ?? ''}`.trim()];
+    if (call.response) response.push('Content-Type: application/json', '', JSON.stringify(call.response, null, 2));
+    return { url, request, response };
+  }
+
+  function callItem(call: Call) {
+    const { url, request, response } = httpLines(call);
+    const item = make('li', undefined, 'sc-call');
+    item.dataset.method = call.method;
+    const line = make('p', undefined, 'sc-line');
+    line.append(
+      make('span', call.method, 'sc-method'),
+      make('code', `${url.host}${url.pathname}`, 'sc-path'),
+      make('span', `${call.status} ${text.statuses[call.status] ?? ''}`.trim(), 'sc-status'),
+    );
+    const details = make('details', undefined, 'tech');
+    details.append(make('summary', `${text.request} / ${text.response}`), make('h3', text.request), make('pre', request.join('\n')), make('h3', text.response), make('pre', response.join('\n')));
+    item.append(line, make('p', text.labels[call.label], 'sc-step'), details);
+    return item;
+  }
+
+  function render(result: SignalsSession) {
+    const cut = result.lanes.filter((lane) => lane.by !== 'expiry');
+    const kept = result.lanes.filter((lane) => lane.by === 'expiry');
+    const outcome = el('outcome');
+    if (result.enabled) {
+      outcome.dataset.outcome = kept.length ? 'partial' : 'blocked';
+      el('verdict').textContent = fill(text.verdictOn, {
+        count: String(cut.length),
+        time: duration(Math.max(...cut.map((lane) => lane.endsAfter)), text.words),
+      });
+      el('because').textContent = `${text.why[event]} ${text.reaction[event]} ${fill(text.keptOn, {
+        apps: joined(kept.map((lane) => text.apps[lane.app])),
+        times: kept.every((lane) => lane.endsAfter >= 3600)
+          ? fill(text.words.h, { n: joined(kept.map((lane) => String(Math.round(lane.endsAfter / 3600)))) })
+          : joined(kept.map((lane) => duration(lane.endsAfter, text.words))),
+      })}`;
+    } else {
+      outcome.dataset.outcome = 'compromised';
+      el('verdict').textContent = fill(text.verdictOff, { time: duration(Math.min(...kept.map((lane) => lane.endsAfter)), text.words) });
+      el('because').textContent = `${text.why[event]} ${text.keptOff}`;
+    }
+    el('lanes').replaceChildren(...lanes(result.lanes));
+
+    el('on-only').hidden = !result.enabled;
+    el('off-note').hidden = result.enabled;
+    if (result.enabled) {
+      el('ticket').replaceChildren(ticket(result.sets.mail!));
+      el('payload').textContent = JSON.stringify(decodeJwt(result.sets.mail!).payload, null, 2);
+      el('checks').replaceChildren(checksTable(result.checks));
+      el('calls').replaceChildren(...result.calls.map(callItem));
+      el('stream').textContent = JSON.stringify(streamOf(APPS[0]), null, 2);
+    }
+    el('attempt').hidden = true;
+    for (const button of attemptButtons) button.setAttribute('aria-pressed', 'false');
+    for (const button of eventButtons) button.setAttribute('aria-pressed', String(button.dataset.event === event));
+    for (const button of enabledButtons) button.setAttribute('aria-pressed', String(button.dataset.enabled === String(enabled)));
+  }
+
+  async function update() {
+    const mine = ++run;
+    const result = await startSignals(event, enabled);
+    if (mine !== run) return;
+    session = result;
+    render(result);
+  }
+
+  async function attempt(id: AttemptId) {
+    if (!session) return;
+    const mine = run;
+    const result = await session.attempt(id);
+    if (mine !== run) return;
+    const { response } = httpLines(result.call);
+    const box = el('attempt');
+    box.dataset.outcome = result.accepted ? 'ignored' : 'rejected';
+    const failed = result.checks.filter((check) => !check.ok);
+    box.replaceChildren(
+      make('p', text.results[id].verdict, 'ss-attempt-verdict'),
+      make('p', text.results[id].because),
+      checksTable(failed),
+      make('pre', response.join('\n')),
+    );
+    box.hidden = false;
+    for (const button of attemptButtons) button.setAttribute('aria-pressed', String(button.dataset.attempt === id));
+  }
+
+  for (const button of eventButtons) {
+    button.addEventListener('click', () => {
+      event = button.dataset.event as EventId;
+      void update();
+    });
+  }
+  for (const button of enabledButtons) {
+    button.addEventListener('click', () => {
+      enabled = button.dataset.enabled === 'true';
+      void update();
+    });
+  }
+  for (const button of attemptButtons) button.addEventListener('click', () => void attempt(button.dataset.attempt as AttemptId));
+  void update();
+</script>

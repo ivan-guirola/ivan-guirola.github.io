@@ -25,6 +25,12 @@ const text = (x, y, size, c, value, extra = '') => `<text x="${x}" y="${y}" font
 const code = (x, y, size, c, value, extra = '') => `<text x="${x}" y="${y}" font-family="Mono" font-weight="650" font-size="${size}" fill="${c}" ${extra}>${value}</text>`;
 
 export const scenes = {
+  'tools-shared-signals': ['#8b5cf6', () => { const k = '#1e0b3d'; const app = (y, label, listens) => `<g transform="translate(700 ${y})"><rect width="450" height="100" rx="20" fill="${listens ? '#fff' : '#ddd6fe'}"/>${code(30, 62, 34, k, label)}${listens ? check(392, 48, 18, '#15803d', 11) : cross(398, 50, 16, k, 10)}</g>`; return `
+    <g stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 22"><path d="M500 372L690 112"/><path d="M500 372L690 242"/></g>
+    <g fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"><path d="M372 300a120 120 0 0 1 0 160"/><path d="M412 260a180 180 0 0 1 0 240"/></g>
+    <circle cx="240" cy="380" r="110" fill="#fff"/>${code(178, 394, 44, k, 'IdP')}
+    ${app(60, 'mail', true)}${app(190, 'crm', true)}${app(320, 'expenses', false)}${app(450, 'hr', false)}
+    ${text(50, 150, 76, k, 'CAEP')}`; }],
   'tools-step-up': ['#f59e0b', () => { const k = '#2b1a00'; const step = (x, y, label, fill) => `<g transform="translate(${x} ${y})"><rect width="320" height="${570 - y}" rx="18" fill="${fill}"/>${code(28, 60, 32, k, label)}</g>`; return `
     ${step(50, 450, 'acr: basic', '#fff7e6')}${step(440, 350, 'acr: mfa', '#fde68a')}${step(830, 250, 'acr: phr', '#fff')}
     ${text(50, 170, 72, k, 'RFC 9470')}`; }],

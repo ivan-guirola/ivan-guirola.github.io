@@ -4604,3 +4604,139 @@ h3.rx-payload {
     width: calc(50% - 0.5rem);
   }
 }
+
+/* Shared signals */
+.ss .ma-outcome[data-outcome='partial'] .ma-verdict {
+  color: var(--warn);
+}
+.ss-timeline,
+.ss-timeline > div {
+  display: grid;
+  gap: 1rem;
+}
+.ss-lane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem 1.25rem;
+  align-items: center;
+}
+.ss-app {
+  margin: 0;
+  line-height: 1.3;
+}
+.ss-app strong {
+  display: block;
+}
+.ss-app span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.ss-track {
+  position: relative;
+  display: block;
+  height: 1.75rem;
+  margin-right: 4.5rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.ss-bar {
+  position: absolute;
+  inset: -1px auto -1px -1px;
+  width: var(--w);
+  min-width: 6px;
+  border-radius: 8px;
+  background: var(--danger);
+  transition: width 0.45s ease;
+}
+.ss-lane[data-by='push'] .ss-bar,
+.ss-lane[data-by='poll'] .ss-bar {
+  background: var(--ok);
+}
+.ss-time {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--w, 0%) + 0.6rem);
+  transform: translateY(-50%);
+  font: 600 0.85rem var(--mono);
+  white-space: nowrap;
+}
+.ss-lane[data-by='push'] .ss-time,
+.ss-lane[data-by='poll'] .ss-time {
+  color: var(--ok);
+}
+.ss-axis .ss-ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-right: 4.5rem;
+  color: var(--muted);
+  font: 0.75rem var(--mono);
+}
+.ss-axis > span:first-child {
+  display: none;
+}
+@media (min-width: 44rem) {
+  .ss-lane {
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+  .ss-axis > span:first-child {
+    display: block;
+  }
+}
+.ss-set {
+  display: grid;
+  gap: 1rem;
+}
+.ss-set pre {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font: 0.75rem/1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 60rem) {
+  .ss-set {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: start;
+  }
+}
+.ss-event {
+  display: grid;
+  gap: 1.5rem;
+}
+.ss-event > h2 {
+  margin: 1rem 0 0;
+  font-size: 1.25rem;
+}
+.ss-event > h2 + p {
+  margin-top: -0.75rem;
+}
+.ss-event .filter {
+  margin: 0;
+}
+.ss-attempt {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.ss-attempt p {
+  margin: 0;
+}
+.ss-attempt-verdict {
+  font: 650 1.2rem var(--display);
+  color: var(--ok);
+}
+.ss-attempt pre {
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
+  background: var(--surface);
+  font: 0.75rem/1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
