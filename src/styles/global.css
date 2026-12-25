@@ -2722,7 +2722,7 @@ li[data-state='error'] .sv-name {
   margin-top: 0.4rem;
 }
 
-/* Ping AM scripts */
+/* PingAM scripts */
 .debugger.amscript {
   max-width: none;
 }

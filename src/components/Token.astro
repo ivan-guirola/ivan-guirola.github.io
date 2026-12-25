@@ -12,9 +12,13 @@ const t = {
 };
 
 const header = { alg: 'ES256', typ: 'JWT' };
+const issuedAt = Math.floor(Date.now() / 1000);
 const payload = {
   iss: Astro.site?.origin,
   sub: site.handle,
+  aud: 'portfolio',
+  iat: issuedAt,
+  exp: issuedAt + 365 * 24 * 3600,
   name: site.name,
   title: t.title,
   locality: site.location,

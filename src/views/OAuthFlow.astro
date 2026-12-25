@@ -75,7 +75,7 @@ const t = {
       authorizationCode: {
         name: 'Authorization code with PKCE',
         summary:
-          'The application sends the person to the identity provider to sign in and gets back a one-time code, which it swaps for tokens. PKCE ties that code to the application that asked for it, so a stolen code is useless.',
+          'The application sends the person to the identity provider to sign in and gets back a one-time code, which it swaps for tokens. PKCE ties that code to the sign-in request that asked for it, so a stolen code cannot be swapped for tokens.',
         steps: [
           'The application sends the person to the identity provider.',
           'The person signs in there. The application never sees the password.',

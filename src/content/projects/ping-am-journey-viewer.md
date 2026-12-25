@@ -1,15 +1,15 @@
 ---
-title: Ping AM journey viewer
-summary: Open a journey exported from Ping AM, see it as a diagram, check it for common mistakes and compare it between two environments.
+title: PingAM journey viewer
+summary: Open a journey exported from PingAM, see it as a diagram, check it for common mistakes and compare it between two environments.
 category: tools
-tags: [Ping AM, ForgeRock, Journeys, TypeScript]
+tags: [PingAM, ForgeRock, Journeys, TypeScript]
 date: 2026-11-17
 demo: https://ivan-guirola.github.io/tools/journey/
 repo: https://github.com/ivan-guirola/ivan-guirola.github.io/tree/main/src/lib/journey
 featured: true
 ---
 
-In Ping AM, formerly ForgeRock AM, the way people sign in is built as a journey: a chain of steps such as asking for a username, checking a password, sending a one-time code or running a script that decides which way to go. Journeys are exported as JSON files, which are hard to read without opening the admin console.
+In PingAM, formerly ForgeRock AM, the way people sign in is built as a journey: a chain of steps such as asking for a username, checking a password, sending a one-time code or running a script that decides which way to go. Journeys are exported as JSON files, which are hard to read without opening the admin console.
 
 This tool reads those files.
 

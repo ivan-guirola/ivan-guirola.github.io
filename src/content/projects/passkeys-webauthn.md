@@ -9,7 +9,7 @@ repo: https://github.com/ivan-guirola/ivan-guirola.github.io/tree/main/src/lib/w
 featured: true
 ---
 
-A passkey replaces the password with your fingerprint, your face or your device PIN. In this demo you can create one, sign in with it and see what is stored where.
+A passkey is a key kept on your device, which you unlock with your fingerprint, your face or your device PIN, and it replaces the password. In this demo you can create one, sign in with it and see what is stored where.
 
 - **Create**: your device generates the passkey and keeps the secret part.
 - **Sign in**: you confirm on the device and the page checks, step by step, that it is you.

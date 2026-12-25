@@ -1,15 +1,15 @@
 ---
-title: Ping AM access token scripts
+title: PingAM access token scripts
 summary: Write an access token modification script and see the token it produces, what the client gets back and what introspection shows, on either scripting engine.
 category: tools
-tags: [Ping AM, ForgeRock, OAuth 2.0, JWT, TypeScript]
+tags: [PingAM, ForgeRock, OAuth 2.0, JWT, TypeScript]
 date: 2026-11-20
 demo: https://ivan-guirola.github.io/tools/am-token-scripts/
 repo: https://github.com/ivan-guirola/ivan-guirola.github.io/tree/main/src/lib/amscript
 featured: true
 ---
 
-Ping AM, formerly ForgeRock AM, can run a script just before it issues an OAuth 2.0 access token, to add data from the user profile or another service, shorten its lifetime or return extra values to the client. In AM, the only way to see the result is to run a full OAuth flow and decode the token.
+PingAM, formerly ForgeRock AM, can run a script just before it issues an OAuth 2.0 access token, to add data from the user profile or another service, shorten its lifetime or return extra values to the client. In AM, the only way to see the result is to run a full OAuth flow and decode the token.
 
 This tool shows it as you write.
 

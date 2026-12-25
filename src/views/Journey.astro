@@ -4,10 +4,10 @@ import ProjectNav from '../components/ProjectNav.astro';
 import { routes } from '../data/nav';
 
 const t = {
-  title: 'Ping AM journey viewer',
+  title: 'PingAM journey viewer',
   description:
-    'Open a journey exported from Ping AM or ForgeRock AM, see it as a diagram, check it for common mistakes and compare two exports.',
-  lead: 'In Ping AM, sign-in is built as a journey: a chain of steps such as asking for a password or sending a code. Open an exported journey to see it drawn, find steps that go nowhere, or compare the same journey in two environments.',
+    'Open a journey exported from PingAM or ForgeRock AM, see it as a diagram, check it for common mistakes and compare two exports.',
+  lead: 'In PingAM, sign-in is built as a journey: a chain of steps such as asking for a password or sending a code. Open an exported journey to see it drawn, find steps that go nowhere, or compare the same journey in two environments.',
   back: 'All projects',
   tabs: { view: 'View a journey', compare: 'Compare two exports' },
   label: 'Journey export (JSON)',
@@ -55,7 +55,7 @@ const t = {
       unreachable: '“{node}” cannot be reached from the start. It may be left over from an earlier version.',
       noSuccess: 'No path through the journey ends in success.',
       legacyScript:
-        '“{node}” runs “{detail}” on the legacy scripting engine. Next-generation scripts are the supported option from AM 7.3. The Ping AM script migration tool on this site can convert it.',
+        '“{node}” runs “{detail}” on the legacy scripting engine. Next-generation scripts are the supported option from AM 7.3. The PingAM script migration tool on this site can convert it.',
       missingScript: 'The script used by “{node}” is not in this file.',
       missingJourney: '“{node}” runs the journey “{detail}”, which is not in this file.',
       emptyPage: 'The page “{node}” has no steps inside.',

@@ -26,7 +26,7 @@ export const jobs: Job[] = [
     place: 'Remote',
     role: 'Technology Expert',
     start: '2023-11',
-    end: '2025-12',
+    end: '2025-10',
     points: [
       'Designed IAM strategies and integrated applications and APIs using OAuth 2.0, OIDC, SAML and SCIM.',
       'Automated the identity lifecycle with JML flows and provisioning policies.',

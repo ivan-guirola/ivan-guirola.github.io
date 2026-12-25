@@ -9,9 +9,9 @@ repo: https://github.com/ivan-guirola/ivan-guirola.github.io/tree/main/src/lib/o
 featured: true
 ---
 
-Okta uses short expressions in many places: to build an attribute from others, such as a username from the email, to decide automatically who joins a group, and to choose what goes into a token. They are written in the Okta Expression Language, and in Okta you only find out whether one works after saving it.
+Okta uses short expressions in many places: to build an attribute from others, such as a username from the email, to decide automatically who joins a group, and to choose what goes into a token. They are written in the Okta Expression Language.
 
-This tool runs them in the browser as you type.
+This tool runs them in the browser as you type, against a sample user, without an Okta tenant.
 
 - **See the result straight away**, with its type: text, a number, true or false, or a list.
 - **Understand the mistakes**: when something is wrong, it says what and points at the exact place, for example a function that does not exist or text where true or false was expected.

@@ -5,7 +5,7 @@ import Preview from '../components/Preview.astro';
 import { routes, ui } from '../data/nav';
 import { site } from '../data/site';
 import { categoryIds, categoryLabels } from '../data/categories';
-import { projectHref } from '../data/projects';
+import { byListOrder, projectHref } from '../data/projects';
 
 const t = {
   title: 'Projects',
@@ -16,9 +16,7 @@ const t = {
   emptyMore: 'I am preparing the first ones. Meanwhile, you can follow my activity on',
 };
 
-const projects = (await getCollection('projects', (e) => !e.data.draft)).sort(
-  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
-);
+const projects = (await getCollection('projects', (e) => !e.data.draft)).sort(byListOrder);
 const used = categoryIds.filter((id) => projects.some((p) => p.data.category === id));
 ---
 
